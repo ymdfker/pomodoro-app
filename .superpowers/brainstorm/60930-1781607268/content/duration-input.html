@@ -1,0 +1,26 @@
+<h2>自定义时长选择方式</h2>
+<p class="subtitle">番茄钟和自定义倒计时共用时长设置。你偏好哪种交互？</p>
+
+<div class="options">
+  <div class="option" data-choice="picker" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>macOS 步进器（Stepper）</h3>
+      <p>小时/分钟分开，用原生 NSStepper 加减。精确、原生感强。适合 1min~6hr 范围。</p>
+    </div>
+  </div>
+  <div class="option" data-choice="preset" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>预设按钮 + 自定义入口</h3>
+      <p>一排快捷按钮：15m / 25m / 45m / 60m，加一个"自定义…"弹出时长选择器。日常用快捷，偶尔自定义。</p>
+    </div>
+  </div>
+  <div class="option" data-choice="both" onclick="toggleSelect(this)">
+    <div class="letter">C</div>
+    <div class="content">
+      <h3>滑块 + 数字输入</h3>
+      <p>水平滑块快速拖拽（5-120分钟），上方显示精确分钟数，也可点数字直接输入。灵活但不那么原生。</p>
+    </div>
+  </div>
+</div>

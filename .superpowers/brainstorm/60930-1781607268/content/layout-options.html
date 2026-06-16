@@ -1,0 +1,46 @@
+<h2>番茄钟布局风格 — 选你喜欢的</h2>
+<p class="subtitle">三种 macOS 风格布局方向。你的偏好决定整体 UI 走向。</p>
+
+<div class="options" data-multiselect>
+  <div class="option" data-choice="a" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>圆形进度条 — 极简专注</h3>
+      <p>圆环倒计时进度 + 大号剩余时间数字居中。类似 Apple Watch 计时器风格。单窗口紧凑，~320×400pt。</p>
+    </div>
+  </div>
+  <div class="option" data-choice="b" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>水平进度条 — 经典桌面风</h3>
+      <p>顶部线性进度条 + 大号时间 + 按钮栏。类似 macOS 系统偏好设置面板风格。窗口 ~360×280pt。</p>
+    </div>
+  </div>
+  <div class="option" data-choice="c" onclick="toggleSelect(this)">
+    <div class="letter">C</div>
+    <div class="content">
+      <h3>大圆弧进度 — 精致质感</h3>
+      <p>半圆弧形进度（类似 macOS 控制中心的"屏幕使用时间"）。时间居中，圆角卡片容器，毛玻璃背景。窗口 ~340×420pt。</p>
+    </div>
+  </div>
+</div>
+
+<h2 style="margin-top: 40px;">macOS 视觉风格方向</h2>
+<p class="subtitle">不影响功能，纯粹美学取向</p>
+
+<div class="options" data-multiselect>
+  <div class="option" data-choice="style1" onclick="toggleSelect(this)">
+    <div class="letter">1</div>
+    <div class="content">
+      <h3>原生 Aqua — 浅色/深色自动跟随</h3>
+      <p>标准 NSWindow + SF 字体 + 系统色板。自适应 Light/Dark Mode。</p>
+    </div>
+  </div>
+  <div class="option" data-choice="style2" onclick="toggleSelect(this)">
+    <div class="letter">2</div>
+    <div class="content">
+      <h3>毛玻璃质感 — Vibrant 背景</h3>
+      <p>NSVisualEffectView 毛玻璃面板 + 半透明元素。强烈 macOS Big Sur+ 风格。</p>
+    </div>
+  </div>
+</div>
