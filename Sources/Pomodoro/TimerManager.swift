@@ -116,5 +116,12 @@ final class TimerManager: ObservableObject {
         cancellable?.cancel()
         cancellable = nil
         remainingSeconds = 0
+        DispatchQueue.main.async {
+            NotificationManager.shared.playEndSound()
+            NotificationManager.shared.fire(
+                title: "🍅 番茄钟完成!",
+                body: "\(self.mode.label)了 \(self.totalSeconds / 60) 分钟"
+            )
+        }
     }
 }
