@@ -33,6 +33,9 @@ final class TimerManager: ObservableObject {
     }
 
     var statusBarText: String {
+        if remainingSeconds < 60 {
+            return "\(remainingSeconds)s"
+        }
         let min = Int(ceil(Double(remainingSeconds) / 60.0))
         return "\(min)min"
     }

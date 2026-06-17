@@ -18,9 +18,9 @@ final class MenuBarManager: ObservableObject {
     }
 
     private func setupStatusItem() {
-        let barW: CGFloat = 78
+        let barW: CGFloat = 72
         let barH: CGFloat = 18
-        let totalW: CGFloat = barW + 4  // tight fit
+        let totalW: CGFloat = barW + 4   // 76pt total, 2pt pad each side
 
         statusItem = NSStatusBar.system.statusItem(withLength: totalW)
 
