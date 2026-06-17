@@ -77,8 +77,9 @@ final class ContentView: NSView {
 
     private let customRow = NSView()
     private var customField: NSTextField!
-    private var unitStepper: NSStepper!
+    private var unitUpBtn: NSButton!, unitDownBtn: NSButton!
     private var unitLabel: NSTextField!
+    private var unitIdx = 1  // 0=s, 1=m, 2=h
     private var showingCustom = false
     private var spaceMonitor: Any?
 
@@ -129,31 +130,38 @@ final class ContentView: NSView {
 
     private func buildCustomRow() {
         customRow.isHidden = true
-        // [field(40)] [m(14)] [▲▼(16)] [设置(52)] [取消(52)] = 180pt, offset = 60
-        let ox: CGFloat = 60
+        // [field(40)] [m(12)] [▲(14)] [▼(14)] [设置(48)] [取消(48)] = 182pt, offset = 59
+        let ox: CGFloat = 59
 
         customField = NSTextField(frame: NSRect(x: ox, y: 1, width: 40, height: 22))
         customField.stringValue = "0"; customField.font = NSFont.systemFont(ofSize: 13)
         customField.alignment = .center
-        customField.isBordered = true
-        customField.bezelStyle = .roundedBezel
+        customField.isBordered = true; customField.bezelStyle = .roundedBezel
         customRow.addSubview(customField)
 
         unitLabel = NSTextField(labelWithString: "m")
-        unitLabel.frame = NSRect(x: ox + 44, y: 2, width: 14, height: 18)
+        unitLabel.frame = NSRect(x: ox + 44, y: 2, width: 12, height: 18)
         unitLabel.font = NSFont.systemFont(ofSize: 12, weight: .medium)
         unitLabel.alignment = .center; unitLabel.textColor = .labelColor
         customRow.addSubview(unitLabel)
 
-        unitStepper = NSStepper(frame: NSRect(x: ox + 60, y: 0, width: 16, height: 24))
-        unitStepper.minValue = 0; unitStepper.maxValue = 2; unitStepper.integerValue = 1
-        unitStepper.valueWraps = false
-        unitStepper.target = self; unitStepper.action = #selector(unitStepped)
-        customRow.addSubview(unitStepper)
+        // Up chevron
+        unitUpBtn = NSButton(image: NSImage(systemSymbolName: "chevron.up", accessibilityDescription: "↑")!,
+                              target: self, action: #selector(unitUp))
+        unitUpBtn.frame = NSRect(x: ox + 59, y: 12, width: 14, height: 11)
+        unitUpBtn.isBordered = false; unitUpBtn.bezelStyle = .regularSquare
+        customRow.addSubview(unitUpBtn)
 
-        // "设置" — filled accent style matching main start button
+        // Down chevron
+        unitDownBtn = NSButton(image: NSImage(systemSymbolName: "chevron.down", accessibilityDescription: "↓")!,
+                                target: self, action: #selector(unitDown))
+        unitDownBtn.frame = NSRect(x: ox + 59, y: 0, width: 14, height: 11)
+        unitDownBtn.isBordered = false; unitDownBtn.bezelStyle = .regularSquare
+        customRow.addSubview(unitDownBtn)
+
+        // "设置"
         let set = NSButton(title: "设置", target: self, action: #selector(applyCustom))
-        set.frame = NSRect(x: ox + 80, y: 0, width: 48, height: 24)
+        set.frame = NSRect(x: ox + 76, y: 0, width: 48, height: 24)
         set.bezelStyle = .regularSquare; set.isBordered = false; set.wantsLayer = true
         set.layer?.cornerRadius = 12
         set.layer?.backgroundColor = NSColor.controlAccentColor.cgColor
@@ -163,9 +171,9 @@ final class ContentView: NSView {
         set.keyEquivalent = "\r"
         customRow.addSubview(set)
 
-        // "取消" — ghost style matching unselected preset buttons
+        // "取消"
         let cancel = NSButton(title: "取消", target: self, action: #selector(hideCustom))
-        cancel.frame = NSRect(x: ox + 132, y: 0, width: 48, height: 24)
+        cancel.frame = NSRect(x: ox + 128, y: 0, width: 48, height: 24)
         cancel.bezelStyle = .regularSquare; cancel.isBordered = false; cancel.wantsLayer = true
         cancel.layer?.cornerRadius = 12
         cancel.layer?.backgroundColor = NSColor.quaternaryLabelColor.cgColor
@@ -216,7 +224,7 @@ final class ContentView: NSView {
         customBtn.isHidden = showingCustom
         if showingCustom {
             customField.stringValue = "0"
-            unitStepper.integerValue = 1; unitLabel.stringValue = "m"
+            unitIdx = 1; updateUnitState()
             DispatchQueue.main.async {
                 self.window?.makeFirstResponder(self.customField)
                 self.customField.selectText(nil)
@@ -227,8 +235,20 @@ final class ContentView: NSView {
         showingCustom = false; customRow.isHidden = true
         for b in presetButtons { b.isHidden = false }; customBtn.isHidden = false
     }
-    @objc private func unitStepped() {
-        unitLabel.stringValue = ["s", "m", "h"][unitStepper.integerValue]
+    private let unitNames = ["s", "m", "h"]
+
+    @objc private func unitUp() {
+        guard unitIdx < 2 else { return }
+        unitIdx += 1; updateUnitState()
+    }
+    @objc private func unitDown() {
+        guard unitIdx > 0 else { return }
+        unitIdx -= 1; updateUnitState()
+    }
+    private func updateUnitState() {
+        unitLabel.stringValue = unitNames[unitIdx]
+        unitUpBtn.isEnabled = unitIdx < 2
+        unitDownBtn.isEnabled = unitIdx > 0
     }
 
     @objc private func applyCustom() {
