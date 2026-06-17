@@ -207,8 +207,9 @@ final class ContentView: NSView {
         }
         customBtn.frame  = NSRect(x: x + 4, y: pickerY, width: 26, height: 26)
         customRow.frame  = NSRect(x: 30, y: pickerY - 2, width: w - 60, height: 30)
-        startBtn.frame   = NSRect(x: (w - 90)/2, y: startY + 2, width: 42, height: 42)
-        resetBtn.frame   = NSRect(x: startBtn.frame.maxX + 16, y: startY + 10, width: 32, height: 32)
+        let pairW: CGFloat = 86  // start(42) + gap(12) + reset(32)
+        startBtn.frame   = NSRect(x: (w - pairW)/2, y: startY + 2, width: 42, height: 42)
+        resetBtn.frame   = NSRect(x: startBtn.frame.maxX + 12, y: startY + 10, width: 32, height: 32)
     }
 
     // MARK: Actions
@@ -217,7 +218,21 @@ final class ContentView: NSView {
         guard !tm.isRunning else { return }
         tm.setDuration(minutes: sender.tag); hideCustom()
     }
-    @objc private func toggleTimer() { tm.isRunning ? tm.pause() : tm.start() }
+    @objc private func toggleTimer() {
+        // Spring scale animation
+        NSAnimationContext.runAnimationGroup { ctx in
+            ctx.duration = 0.15
+            ctx.allowsImplicitAnimation = true
+            startBtn.layer?.transform = CATransform3DMakeScale(0.85, 0.85, 1)
+        } completionHandler: {
+            NSAnimationContext.runAnimationGroup { ctx in
+                ctx.duration = 0.2
+                ctx.allowsImplicitAnimation = true
+                self.startBtn.layer?.transform = CATransform3DIdentity
+            }
+        }
+        tm.isRunning ? tm.pause() : tm.start()
+    }
     @objc private func doReset() { tm.reset() }
 
     @objc private func toggleCustom() {
@@ -289,7 +304,13 @@ final class ContentView: NSView {
             .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 18, weight: .semibold))
         startBtn.contentTintColor = .white
         startBtn.layer?.cornerRadius = startBtn.frame.height / 2
+        // Tomato red gradient: slightly darker at bottom
         startBtn.layer?.backgroundColor = c.cgColor
+        // Subtle shadow for depth
+        startBtn.layer?.shadowColor = NSColor.black.withAlphaComponent(0.3).cgColor
+        startBtn.layer?.shadowOffset = CGSize(width: 0, height: 2)
+        startBtn.layer?.shadowRadius = 4
+        startBtn.layer?.shadowOpacity = 1
 
         resetBtn.image = NSImage(systemSymbolName: "arrow.counterclockwise", accessibilityDescription: nil)?
             .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 14, weight: .medium))
