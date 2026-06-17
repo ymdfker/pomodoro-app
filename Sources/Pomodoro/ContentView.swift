@@ -165,9 +165,9 @@ final class ContentView: NSView {
         let w = bounds.width
         // preset row and custom row share same y — only one visible at a time
         let arcY:    CGFloat = 175
-        let arcH:    CGFloat = 105
+        let arcH:    CGFloat = 130
         let linearY: CGFloat = 148
-        let pickerY: CGFloat =  98   // = startTop(53) + 45
+        let pickerY: CGFloat =  68   // = startTop(53) + 15
         let startY:  CGFloat =  15
 
         arcView.frame   = NSRect(x: (w - 220)/2, y: arcY,    width: 220, height: arcH)
@@ -194,14 +194,20 @@ final class ContentView: NSView {
     }
     @objc private func toggleTimer() { tm.isRunning ? tm.pause() : tm.start() }
 
-    // Space bar toggles timer
-    override var acceptsFirstResponder: Bool { true }
-    override func keyDown(with event: NSEvent) {
-        if event.keyCode == 49 { // Space
-            toggleTimer()
-        } else {
-            super.keyDown(with: event)
+    // Space bar toggles timer globally within this window
+    private var spaceMonitor: Any?
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        spaceMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            if event.keyCode == 49, self?.window?.isKeyWindow == true {
+                self?.toggleTimer()
+                return nil
+            }
+            return event
         }
+    }
+    deinit {
+        if let m = spaceMonitor { NSEvent.removeMonitor(m) }
     }
     @objc private func doReset() { tm.reset() }
 
