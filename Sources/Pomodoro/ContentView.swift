@@ -91,7 +91,6 @@ final class ContentView: NSView {
         startBtn = NSButton(image: NSImage(systemSymbolName: "play.fill", accessibilityDescription: "开始")!,
                              target: nil, action: nil)
         startBtn.bezelStyle = .regularSquare; startBtn.isBordered = false; startBtn.wantsLayer = true
-        startBtn.layer?.anchorPoint = CGPoint(x: 0.5, y: 0.5)
 
         resetBtn = NSButton(image: NSImage(systemSymbolName: "arrow.counterclockwise", accessibilityDescription: "重置")!,
                              target: nil, action: nil)
@@ -219,15 +218,13 @@ final class ContentView: NSView {
         tm.setDuration(minutes: sender.tag); hideCustom()
     }
     @objc private func toggleTimer() {
-        let layer = startBtn.layer
-        layer?.anchorPoint = CGPoint(x: 0.5, y: 0.5)
         NSAnimationContext.runAnimationGroup { ctx in
-            ctx.duration = 0.12; ctx.allowsImplicitAnimation = true
-            layer?.transform = CATransform3DMakeScale(0.85, 0.85, 1)
+            ctx.duration = 0.12
+            startBtn.animator().layer?.transform = CATransform3DMakeScale(0.85, 0.85, 1)
         } completionHandler: {
             NSAnimationContext.runAnimationGroup { ctx in
-                ctx.duration = 0.18; ctx.allowsImplicitAnimation = true
-                layer?.transform = CATransform3DIdentity
+                ctx.duration = 0.18
+                self.startBtn.animator().layer?.transform = CATransform3DIdentity
             }
         }
         tm.isRunning ? tm.pause() : tm.start()
