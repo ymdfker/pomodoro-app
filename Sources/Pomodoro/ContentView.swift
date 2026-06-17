@@ -141,8 +141,8 @@ final class ContentView: NSView {
 
     private func buildCustomRow() {
         customRow.isHidden = true
-        // [field(44)+8+label(14)+8+▲▼(16)+8+✓(28)+8+✕(28)] = 162pt, ox = 69
-        let ox: CGFloat = 69
+        // [field(44)+8+▲m▼(16)+8+✓(28)+8+✕(28)] = 140pt, ox = 80
+        let ox: CGFloat = 80
 
         customField = NSTextField(frame: NSRect(x: ox, y: 4, width: 44, height: 22))
         customField.stringValue = "0"; customField.font = NSFont.systemFont(ofSize: 13)
@@ -150,29 +150,29 @@ final class ContentView: NSView {
         customField.isBordered = true; customField.bezelStyle = .roundedBezel
         customRow.addSubview(customField)
 
-        unitLabel = NSTextField(labelWithString: "m")
-        unitLabel.frame = NSRect(x: ox + 52, y: 6, width: 14, height: 16)
-        unitLabel.font = NSFont.systemFont(ofSize: 12, weight: .medium)
-        unitLabel.alignment = .center; unitLabel.textColor = .labelColor
-        customRow.addSubview(unitLabel)
-
-        // Chevrons — larger, same style as reset (borderless icon-only)
+        // ▲ on top, label in middle, ▼ on bottom
         unitUpBtn = NSButton(image: NSImage(systemSymbolName: "chevron.up", accessibilityDescription: "↑")!,
                               target: self, action: #selector(unitUp))
-        unitUpBtn.frame = NSRect(x: ox + 74, y: 16, width: 16, height: 10)
+        unitUpBtn.frame = NSRect(x: ox + 52, y: 17, width: 16, height: 9)
         unitUpBtn.isBordered = false; unitUpBtn.bezelStyle = .regularSquare
         customRow.addSubview(unitUpBtn)
 
+        unitLabel = NSTextField(labelWithString: "m")
+        unitLabel.frame = NSRect(x: ox + 54, y: 6, width: 12, height: 12)
+        unitLabel.font = NSFont.systemFont(ofSize: 11, weight: .medium)
+        unitLabel.alignment = .center; unitLabel.textColor = .labelColor
+        customRow.addSubview(unitLabel)
+
         unitDownBtn = NSButton(image: NSImage(systemSymbolName: "chevron.down", accessibilityDescription: "↓")!,
                                 target: self, action: #selector(unitDown))
-        unitDownBtn.frame = NSRect(x: ox + 74, y: 2, width: 16, height: 10)
+        unitDownBtn.frame = NSRect(x: ox + 52, y: 2, width: 16, height: 9)
         unitDownBtn.isBordered = false; unitDownBtn.bezelStyle = .regularSquare
         customRow.addSubview(unitDownBtn)
 
         // ✓ — borderless icon, same style as reset button
         let set = NSButton(image: NSImage(systemSymbolName: "checkmark", accessibilityDescription: "✓")!,
                             target: self, action: #selector(applyCustom))
-        set.frame = NSRect(x: ox + 98, y: 0, width: 28, height: 28)
+        set.frame = NSRect(x: ox + 76, y: 0, width: 28, height: 28)
         set.isBordered = false; set.bezelStyle = .regularSquare
         set.keyEquivalent = "\r"
         customRow.addSubview(set)
@@ -180,7 +180,7 @@ final class ContentView: NSView {
         // ✕ — borderless icon, same style as reset button
         let cancel = NSButton(image: NSImage(systemSymbolName: "xmark", accessibilityDescription: "✕")!,
                                target: self, action: #selector(hideCustom))
-        cancel.frame = NSRect(x: ox + 134, y: 0, width: 28, height: 28)
+        cancel.frame = NSRect(x: ox + 112, y: 0, width: 28, height: 28)
         cancel.isBordered = false; cancel.bezelStyle = .regularSquare
         customRow.addSubview(cancel)
     }
