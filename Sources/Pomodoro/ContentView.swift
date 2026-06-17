@@ -261,7 +261,8 @@ final class ContentView: NSView {
         case "h": totalSeconds = Int(round(raw * 3600))
         default:  totalSeconds = Int(round(raw * 60))
         }
-        tm.setDurationSeconds(min(36000, max(1, totalSeconds))); hideCustom()
+        tm.setDurationSeconds(min(36000, max(1, totalSeconds)))
+        tm.start(); hideCustom()
     }
 
     // MARK: Space key
