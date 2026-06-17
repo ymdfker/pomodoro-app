@@ -132,7 +132,10 @@ final class ContentView: NSView {
     private func buildCustomRow() {
         customRow.isHidden = true
 
-        customField = NSTextField(frame: NSRect(x: 0, y: 0, width: 40, height: 24))
+        // customRow width = 360 - 60 = 300. Content: 189pt. offset = (300-189)/2 = 55
+        let offsetX: CGFloat = 55
+
+        customField = NSTextField(frame: NSRect(x: offsetX, y: 0, width: 40, height: 24))
         customField.stringValue = "0"
         customField.font = NSFont.systemFont(ofSize: 14)
         customField.alignment = .center
@@ -141,17 +144,17 @@ final class ContentView: NSView {
         customRow.addSubview(customField)
 
         let minLbl = NSTextField(labelWithString: "min")
-        minLbl.frame = NSRect(x: 44, y: 2, width: 24, height: 16)
+        minLbl.frame = NSRect(x: offsetX + 44, y: 2, width: 24, height: 16)
         minLbl.font = NSFont.systemFont(ofSize: 11); minLbl.textColor = .secondaryLabelColor
         customRow.addSubview(minLbl)
 
         let set = NSButton(title: "设置", target: self, action: #selector(applyCustom))
-        set.frame = NSRect(x: 76, y: 0, width: 55, height: 24)
+        set.frame = NSRect(x: offsetX + 72, y: 0, width: 55, height: 24)
         set.bezelStyle = .rounded; set.controlSize = .small
         customRow.addSubview(set)
 
         let cancel = NSButton(title: "取消", target: self, action: #selector(hideCustom))
-        cancel.frame = NSRect(x: 136, y: 0, width: 50, height: 24)
+        cancel.frame = NSRect(x: offsetX + 131, y: 0, width: 55, height: 24)
         cancel.bezelStyle = .rounded; cancel.controlSize = .small
         customRow.addSubview(cancel)
     }
@@ -164,9 +167,9 @@ final class ContentView: NSView {
     private func layoutSubviews() {
         let w = bounds.width
         // preset row and custom row share same y — only one visible at a time
-        let arcY:    CGFloat = 175
+        let arcY:    CGFloat = 130
         let arcH:    CGFloat = 130
-        let linearY: CGFloat = 148
+        let linearY: CGFloat = 103
         let pickerY: CGFloat =  68   // = startTop(53) + 15
         let startY:  CGFloat =  15
 
