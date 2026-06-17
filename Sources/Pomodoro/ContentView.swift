@@ -146,37 +146,42 @@ final class ContentView: NSView {
         let rowH: CGFloat = 48
         let midY = (rowH - 24) / 2
 
-        customField = NSTextField(frame: NSRect(x: ox, y: midY, width: 48, height: 24))
+        customField = NSTextField(frame: NSRect(x: ox, y: (rowH - 20)/2, width: 48, height: 20))
         customField.stringValue = "0"; customField.font = NSFont.systemFont(ofSize: 14)
         customField.alignment = .center
-        customField.isBordered = true; customField.bezelStyle = .roundedBezel
+        customField.cell?.usesSingleLineMode = true
+        customField.isBordered = false
+        customField.wantsLayer = true
+        customField.layer?.cornerRadius = 12
+        customField.layer?.backgroundColor = NSColor.quaternaryLabelColor.cgColor
+        customField.drawsBackground = false
+        customField.focusRingType = .none
         customRow.addSubview(customField)
 
-        // Unit label only — right 20px, down 2px
-        unitLabel = NSTextField(labelWithString: "m")
-        unitLabel.frame = NSRect(x: ox + 59, y: midY - 4, width: 14, height: 24)
-        unitLabel.font = NSFont.systemFont(ofSize: 13, weight: .medium)
-        unitLabel.alignment = .center; unitLabel.textColor = .labelColor
-        customRow.addSubview(unitLabel)
-
-        // ▲▼ — original positions
         unitUpBtn = NSButton(image: NSImage(systemSymbolName: "chevron.up", accessibilityDescription: nil)!,
                               target: self, action: #selector(unitUp))
-        unitUpBtn.frame = NSRect(x: ox + 70, y: rowH - 2 - 12, width: 14, height: 12)
+        unitUpBtn.frame = NSRect(x: ox + 65, y: rowH - 2 - 12, width: 14, height: 12)
         unitUpBtn.isBordered = false; unitUpBtn.bezelStyle = .regularSquare
         customRow.addSubview(unitUpBtn)
 
         unitDownBtn = NSButton(image: NSImage(systemSymbolName: "chevron.down", accessibilityDescription: nil)!,
                                 target: self, action: #selector(unitDown))
-        unitDownBtn.frame = NSRect(x: ox + 70, y: 2, width: 14, height: 12)
+        unitDownBtn.frame = NSRect(x: ox + 65, y: 2, width: 14, height: 12)
         unitDownBtn.isBordered = false; unitDownBtn.bezelStyle = .regularSquare
         customRow.addSubview(unitDownBtn)
+
+        unitLabel = NSTextField(labelWithString: "m")
+        unitLabel.font = NSFont.monospacedSystemFont(ofSize: 13, weight: .medium)
+        unitLabel.alignment = .center
+        unitLabel.textColor = .labelColor
+        unitLabel.frame = NSRect(x: ox + 62, y: midY - 4, width: 20, height: 24)
+        customRow.addSubview(unitLabel)
 
         // ✓✕ — original positions
         let iconY = (rowH - 30)/2
         let set = NSButton(image: NSImage(systemSymbolName: "checkmark", accessibilityDescription: nil)!,
                             target: self, action: #selector(applyCustom))
-        set.frame = NSRect(x: ox + 84, y: iconY, width: 30, height: 30)
+        set.frame = NSRect(x: ox + 94, y: iconY, width: 30, height: 30)
         set.isBordered = false; set.bezelStyle = .regularSquare
         set.keyEquivalent = "\r"
         customRow.addSubview(set)
@@ -210,6 +215,8 @@ final class ContentView: NSView {
         }
         customBtn.frame  = NSRect(x: x + 4, y: pickerY, width: 26, height: 26)
         customRow.frame  = NSRect(x: 30, y: pickerY - 8, width: w - 60, height: 48)
+        let rowH: CGFloat = 48
+        unitLabel.frame = NSRect(x: 132, y: (rowH - 24)/2 - 4, width: 20, height: 24)
         startBtn.frame   = NSRect(x: (w - 44)/2, y: startY, width: 44, height: 44)
         resetBtn.frame   = NSRect(x: startBtn.frame.maxX + 12, y: startY, width: 32, height: 32)
     }
