@@ -1,11 +1,14 @@
 import AppKit
+import UserNotifications
 
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
     private var window: NSWindow!
     private let timerManager = TimerManager()
     private var menuBarManager: MenuBarManager!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Set up notification delegate BEFORE requesting auth
+        UNUserNotificationCenter.current().delegate = self
         NotificationManager.shared.requestAuthorization()
 
         let contentView = ContentView(timerManager: timerManager)
@@ -40,5 +43,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         if !hasVisibleWindows { window?.makeKeyAndOrderFront(nil) }
         return true
+    }
+
+    // MARK: - UNUserNotificationCenterDelegate
+
+    // Show notifications even when app is in foreground
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        completionHandler([.banner, .sound])
     }
 }

@@ -54,7 +54,7 @@ final class ArcProgressView: NSView {
         let sweepAngle = CGFloat.pi * CGFloat(progress)
         progressPath.addArc(center: center, radius: radius,
                             startAngle: startAngle, endAngle: startAngle - sweepAngle,
-                            clockwise: true)
+                            clockwise: false)
         ctx.setStrokeColor(color.cgColor)
         ctx.setLineWidth(arcWidth)
         ctx.setLineCap(.round)
@@ -162,7 +162,7 @@ final class ContentView: NSView {
         addSubview(arcView)
         addSubview(linearBar)
 
-        for (title, minutes) in [("15m", 15), ("25m", 25), ("45m", 45), ("60m", 60)] {
+        for (title, minutes) in [("15m", 15), ("30m", 30), ("45m", 45), ("60m", 60)] {
             let btn = NSButton(title: title, target: nil, action: nil)
             btn.bezelStyle = .regularSquare
             btn.isBordered = false
@@ -198,10 +198,11 @@ final class ContentView: NSView {
     private func layoutSubviews() {
         let w = bounds.width
         let pad: CGFloat = 20
+        let topOffset: CGFloat = 36   // shift down to clear traffic-light buttons + title
 
-        modeSegmented.frame = NSRect(x: pad, y: bounds.height - 40, width: w - pad * 2, height: 28)
-        arcView.frame = NSRect(x: (w - 230) / 2, y: 140, width: 230, height: 140)
-        linearBar.frame = NSRect(x: pad + 20, y: 110, width: w - (pad + 20) * 2, height: 6)
+        modeSegmented.frame = NSRect(x: pad, y: bounds.height - 40 - topOffset, width: w - pad * 2, height: 28)
+        arcView.frame = NSRect(x: (w - 230) / 2, y: 140 - topOffset, width: 230, height: 140)
+        linearBar.frame = NSRect(x: pad + 20, y: 110 - topOffset, width: w - (pad + 20) * 2, height: 6)
 
         let btnW: CGFloat = 60
         let btnH: CGFloat = 28
@@ -209,10 +210,10 @@ final class ContentView: NSView {
         var x = (w - totalBtnW) / 2
 
         for btn in presetButtons {
-            btn.frame = NSRect(x: x, y: 68, width: btnW, height: btnH)
+            btn.frame = NSRect(x: x, y: 68 - topOffset, width: btnW, height: btnH)
             x += btnW + 6
         }
-        customButton.frame = NSRect(x: x + 4, y: 68, width: 28, height: 28)
+        customButton.frame = NSRect(x: x + 4, y: 68 - topOffset, width: 28, height: 28)
 
         startPauseButton.frame = NSRect(x: (w - 260) / 2, y: 20, width: 130, height: 38)
         resetButton.frame = NSRect(x: startPauseButton.frame.maxX + 20, y: 24, width: 100, height: 28)

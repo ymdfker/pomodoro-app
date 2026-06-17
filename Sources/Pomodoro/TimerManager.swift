@@ -2,7 +2,7 @@ import Foundation
 import Combine
 import AppKit
 
-enum PomodoroMode: Equatable {
+enum PomodoroMode: Equatable, CaseIterable {
     case focus
     case `break`
     case custom
@@ -32,6 +32,13 @@ enum PomodoroMode: Equatable {
     }
 }
 
+private struct ModeState {
+    var remainingSeconds: Int
+    var totalSeconds: Int
+    var isRunning: Bool
+    var isFinished: Bool
+}
+
 final class TimerManager: ObservableObject {
     @Published var mode: PomodoroMode = .focus
     @Published var remainingSeconds: Int = 25 * 60
@@ -40,6 +47,19 @@ final class TimerManager: ObservableObject {
     @Published var isFinished: Bool = false
 
     private var cancellable: AnyCancellable?
+    private var modeStates: [PomodoroMode: ModeState] = [:]
+
+    init() {
+        for m in PomodoroMode.allCases {
+            modeStates[m] = ModeState(
+                remainingSeconds: m.defaultMinutes * 60,
+                totalSeconds: m.defaultMinutes * 60,
+                isRunning: false,
+                isFinished: false
+            )
+        }
+        loadCurrentModeState()
+    }
 
     var progress: Double {
         guard totalSeconds > 0 else { return 0 }
@@ -60,9 +80,12 @@ final class TimerManager: ObservableObject {
         "\(remainingMinutes)min"
     }
 
+    // MARK: - Timer control
+
     func start() {
         isRunning = true
         isFinished = false
+        syncStateToCurrentMode()
         cancellable = Timer.publish(every: 1.0, on: .main, in: .common)
             .autoconnect()
             .sink { [weak self] _ in
@@ -74,26 +97,34 @@ final class TimerManager: ObservableObject {
         isRunning = false
         cancellable?.cancel()
         cancellable = nil
+        syncStateToCurrentMode()
     }
 
     func reset() {
         pause()
         setDuration(minutes: mode.defaultMinutes)
         isFinished = false
+        syncStateToCurrentMode()
     }
 
     func setDuration(minutes: Int) {
         totalSeconds = minutes * 60
         remainingSeconds = totalSeconds
         isFinished = false
+        syncStateToCurrentMode()
     }
 
     func setMode(_ newMode: PomodoroMode) {
+        guard newMode != mode else { return }
+        // Save current mode's state
+        syncStateToCurrentMode()
+        // Switch mode
         mode = newMode
-        if !isRunning {
-            setDuration(minutes: newMode.defaultMinutes)
-        }
+        // Load new mode's state
+        loadCurrentModeState()
     }
+
+    // MARK: - Private
 
     private func tick() {
         guard remainingSeconds > 0 else {
@@ -109,6 +140,7 @@ final class TimerManager: ObservableObject {
         cancellable?.cancel()
         cancellable = nil
         remainingSeconds = 0
+        syncStateToCurrentMode()
         DispatchQueue.main.async {
             NotificationManager.shared.playEndSound()
             NotificationManager.shared.fire(
@@ -116,5 +148,22 @@ final class TimerManager: ObservableObject {
                 body: "\(self.mode.label)了 \(self.totalSeconds / 60) 分钟"
             )
         }
+    }
+
+    private func syncStateToCurrentMode() {
+        modeStates[mode] = ModeState(
+            remainingSeconds: remainingSeconds,
+            totalSeconds: totalSeconds,
+            isRunning: isRunning,
+            isFinished: isFinished
+        )
+    }
+
+    private func loadCurrentModeState() {
+        guard let state = modeStates[mode] else { return }
+        remainingSeconds = state.remainingSeconds
+        totalSeconds = state.totalSeconds
+        isRunning = state.isRunning
+        isFinished = state.isFinished
     }
 }
