@@ -29,6 +29,15 @@ final class NotificationManager {
     }
 
     func playEndSound() {
-        if let s = NSSound(named: "Glass") { s.play() } else { NSSound.beep() }
+        if let s = NSSound(named: "Glass") {
+            s.volume = 1.0
+            s.play()
+            // Repeat after 1.5s for emphasis
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                s.play()
+            }
+        } else {
+            NSSound.beep()
+        }
     }
 }

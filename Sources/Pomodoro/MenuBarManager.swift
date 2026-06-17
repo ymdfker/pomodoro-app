@@ -88,10 +88,13 @@ final class MenuBarManager: ObservableObject {
     }
 
     @objc private func statusItemClicked() {
-        NSApp.activate(ignoringOtherApps: true)
-        if let window = NSApp.windows.first(where: { $0.isVisible || $0.title.contains("Pomodoro") }) {
-            window.makeKeyAndOrderFront(nil)
-        } else if let window = NSApp.windows.first {
+        guard let window = NSApp.windows.first(where: { $0.title.contains("Pomodoro") })
+            ?? NSApp.windows.first else { return }
+
+        if window.isVisible {
+            window.orderOut(nil)
+        } else {
+            NSApp.activate(ignoringOtherApps: true)
             window.makeKeyAndOrderFront(nil)
         }
     }
