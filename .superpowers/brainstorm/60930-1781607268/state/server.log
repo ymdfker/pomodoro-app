@@ -8,3 +8,4 @@
 {"type":"screen-added","file":"/Users/huanggang/pomodoro-app/.superpowers/brainstorm/60930-1781607268/content/duration-input.html"}
 {"source":"user-event","type":"click","text":"B\n    \n      预设按钮 + 自定义入口\n      一排快捷按钮：15m / 25m / 45m / 60m，加一个\"自定义…\"弹出时长选择器。日常用快捷，偶尔自定义。","choice":"preset","id":null,"timestamp":1781607532526}
 {"type":"screen-added","file":"/Users/huanggang/pomodoro-app/.superpowers/brainstorm/60930-1781607268/content/waiting.html"}
+{"type":"server-stopped","reason":"idle timeout"}
