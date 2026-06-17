@@ -1,99 +1,6 @@
 import AppKit
 import Combine
 
-// MARK: - Tomato Button
-
-final class TomatoButton: NSView {
-    var isRunning = false { didSet { needsDisplay = true } }
-    var onClick: (() -> Void)?
-
-    override init(frame: NSRect) {
-        super.init(frame: frame)
-        wantsLayer = true
-        let tap = NSClickGestureRecognizer(target: self, action: #selector(tapped))
-        addGestureRecognizer(tap)
-    }
-    required init?(coder: NSCoder) { fatalError() }
-
-    override func draw(_ dirtyRect: NSRect) {
-        super.draw(dirtyRect)
-        guard let ctx = NSGraphicsContext.current?.cgContext else { return }
-        let r = bounds
-        let cx = r.midX, cy = r.midY
-        let bodyR = min(r.width, r.height) / 2 - 2
-
-        // Shadow
-        ctx.setShadow(offset: CGSize(width: 0, height: 2), blur: 5,
-                       color: CGColor(red: 0, green: 0, blue: 0, alpha: 0.3))
-
-        // Tomato body (red gradient circle)
-        let body = CGPath(ellipseIn: CGRect(x: cx - bodyR, y: cy - bodyR - 1,
-                                             width: bodyR*2, height: bodyR*2), transform: nil)
-        ctx.addPath(body); ctx.clip()
-        let grad = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
-                               colors: [CGColor(red: 0.95, green: 0.32, blue: 0.22, alpha: 1),
-                                        CGColor(red: 0.82, green: 0.18, blue: 0.12, alpha: 1)] as CFArray,
-                               locations: [0, 1])!
-        ctx.drawLinearGradient(grad, start: CGPoint(x: cx, y: r.maxY),
-                               end: CGPoint(x: cx, y: r.minY), options: [])
-        ctx.resetClip()
-
-        // Highlight
-        ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 0.15))
-        ctx.addEllipse(in: CGRect(x: cx - bodyR*0.4, y: cy + bodyR*0.15, width: bodyR*0.7, height: bodyR*0.45))
-        ctx.fillPath()
-
-        // Green leaf
-        ctx.setShadow(offset: .zero, blur: 0, color: nil)
-        ctx.setFillColor(CGColor(red: 0.28, green: 0.75, blue: 0.32, alpha: 1))
-        let leaf = CGMutablePath()
-        leaf.move(to: CGPoint(x: cx, y: cy + bodyR - 2))
-        leaf.addCurve(to: CGPoint(x: cx - 6, y: cy + bodyR + 7),
-                       control1: CGPoint(x: cx - 3, y: cy + bodyR),
-                       control2: CGPoint(x: cx - 5, y: cy + bodyR + 4))
-        leaf.addCurve(to: CGPoint(x: cx, y: cy + bodyR - 2),
-                       control1: CGPoint(x: cx - 7, y: cy + bodyR + 9),
-                       control2: CGPoint(x: cx - 2, y: cy + bodyR + 2))
-        ctx.addPath(leaf); ctx.fillPath()
-
-        let leaf2 = CGMutablePath()
-        leaf2.move(to: CGPoint(x: cx, y: cy + bodyR - 2))
-        leaf2.addCurve(to: CGPoint(x: cx + 6, y: cy + bodyR + 8),
-                        control1: CGPoint(x: cx + 3, y: cy + bodyR),
-                        control2: CGPoint(x: cx + 5, y: cy + bodyR + 4))
-        leaf2.addCurve(to: CGPoint(x: cx, y: cy + bodyR - 2),
-                        control1: CGPoint(x: cx + 7, y: cy + bodyR + 10),
-                        control2: CGPoint(x: cx + 2, y: cy + bodyR + 2))
-        ctx.addPath(leaf2); ctx.fillPath()
-
-        // Play/Pause symbol
-        let symName = isRunning ? "pause.fill" : "play.fill"
-        if let sym = NSImage(systemSymbolName: symName, accessibilityDescription: nil)?
-            .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: bodyR * 0.7, weight: .semibold)) {
-            let symRect = NSRect(x: cx - sym.size.width/2, y: cy - sym.size.height/2 - 3,
-                                  width: sym.size.width, height: sym.size.height)
-            sym.draw(in: symRect, from: .zero, operation: .sourceOver, fraction: 1)
-        }
-    }
-
-    @objc private func tapped() {
-        NSAnimationContext.runAnimationGroup { ctx in
-            ctx.duration = 0.12; ctx.allowsImplicitAnimation = true
-            layer?.transform = CATransform3DMakeScale(0.85, 0.85, 1)
-        } completionHandler: {
-            NSAnimationContext.runAnimationGroup { ctx in
-                ctx.duration = 0.18; ctx.allowsImplicitAnimation = true
-                self.layer?.transform = CATransform3DIdentity
-            }
-        }
-        onClick?()
-    }
-
-    func refresh(_ running: Bool) {
-        isRunning = running
-    }
-}
-
 // MARK: - Full Circle Progress Ring
 
 final class FullCircleView: NSView {
@@ -165,7 +72,7 @@ final class ContentView: NSView {
     private let circleView: FullCircleView
     private var presetButtons: [NSButton] = []
     private let customBtn: NSButton
-    private let startBtn: TomatoButton
+    private let startBtn: NSButton
     private let resetBtn: NSButton
 
     private let customRow = NSView()
@@ -181,7 +88,10 @@ final class ContentView: NSView {
 
         circleView = FullCircleView(frame: .zero)
 
-        startBtn = TomatoButton(frame: NSRect(x: 0, y: 0, width: 44, height: 44))
+        startBtn = NSButton(image: NSImage(systemSymbolName: "play.fill", accessibilityDescription: "开始")!,
+                             target: nil, action: nil)
+        startBtn.bezelStyle = .regularSquare; startBtn.isBordered = false; startBtn.wantsLayer = true
+        startBtn.layer?.anchorPoint = CGPoint(x: 0.5, y: 0.5)
 
         resetBtn = NSButton(image: NSImage(systemSymbolName: "arrow.counterclockwise", accessibilityDescription: "重置")!,
                              target: nil, action: nil)
@@ -208,7 +118,7 @@ final class ContentView: NSView {
         buildCustomRow()
         for b in presetButtons { b.target = self; b.action = #selector(presetHit) }
         customBtn.target = self; customBtn.action = #selector(toggleCustom)
-        startBtn.onClick = { [weak self] in self?.toggleTimer() }
+        startBtn.target = self; startBtn.action = #selector(toggleTimer)
         resetBtn.target = self; resetBtn.action = #selector(doReset)
 
         tm.objectWillChange
@@ -299,7 +209,7 @@ final class ContentView: NSView {
         customBtn.frame  = NSRect(x: x + 4, y: pickerY, width: 26, height: 26)
         customRow.frame  = NSRect(x: 30, y: pickerY - 2, width: w - 60, height: 30)
         startBtn.frame   = NSRect(x: (w - 44)/2, y: startY, width: 44, height: 44)
-        resetBtn.frame   = NSRect(x: startBtn.frame.maxX + 12, y: startY + 8, width: 32, height: 32)
+        resetBtn.frame   = NSRect(x: startBtn.frame.maxX + 12, y: startY, width: 32, height: 32)
     }
 
     // MARK: Actions
@@ -308,7 +218,20 @@ final class ContentView: NSView {
         guard !tm.isRunning else { return }
         tm.setDuration(minutes: sender.tag); hideCustom()
     }
-    @objc private func toggleTimer() { tm.isRunning ? tm.pause() : tm.start() }
+    @objc private func toggleTimer() {
+        let layer = startBtn.layer
+        layer?.anchorPoint = CGPoint(x: 0.5, y: 0.5)
+        NSAnimationContext.runAnimationGroup { ctx in
+            ctx.duration = 0.12; ctx.allowsImplicitAnimation = true
+            layer?.transform = CATransform3DMakeScale(0.85, 0.85, 1)
+        } completionHandler: {
+            NSAnimationContext.runAnimationGroup { ctx in
+                ctx.duration = 0.18; ctx.allowsImplicitAnimation = true
+                layer?.transform = CATransform3DIdentity
+            }
+        }
+        tm.isRunning ? tm.pause() : tm.start()
+    }
     @objc private func doReset() { tm.reset() }
 
     @objc private func toggleCustom() {
@@ -364,7 +287,7 @@ final class ContentView: NSView {
         super.viewDidMoveToWindow()
         spaceMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] ev in
             if ev.keyCode == 49, self?.window?.isKeyWindow == true {
-                self?.startBtn.onClick?(); return nil
+                self?.toggleTimer(); return nil
             }
             return ev
         }
@@ -377,7 +300,12 @@ final class ContentView: NSView {
         let c = TimerManager.focusColor
         circleView.color = c; circleView.update(progress: tm.progress, timeText: tm.displayTime)
 
-        startBtn.refresh(tm.isRunning)
+        let iconName = tm.isRunning ? "pause.fill" : "play.fill"
+        startBtn.image = NSImage(systemSymbolName: iconName, accessibilityDescription: nil)?
+            .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 18, weight: .semibold))
+        startBtn.contentTintColor = .white
+        startBtn.layer?.cornerRadius = startBtn.frame.height / 2
+        startBtn.layer?.backgroundColor = c.cgColor
 
         resetBtn.image = NSImage(systemSymbolName: "arrow.counterclockwise", accessibilityDescription: nil)?
             .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 14, weight: .medium))
