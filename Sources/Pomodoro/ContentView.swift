@@ -5,8 +5,7 @@ import Combine
 
 final class ArcProgressView: NSView {
     var progress: Double = 1.0 { didSet { needsDisplay = true } }
-    var color: NSColor = .systemRed { didSet { needsDisplay = true } }
-    var timeText: String = "25:00"
+    var color: NSColor = TimerManager.focusColor { didSet { needsDisplay = true } }
 
     private let arcWidth: CGFloat = 10
     private var timeField: NSTextField!
@@ -14,7 +13,7 @@ final class ArcProgressView: NSView {
     override init(frame: NSRect) {
         super.init(frame: frame)
         wantsLayer = true
-        timeField = NSTextField(labelWithString: timeText)
+        timeField = NSTextField(labelWithString: "25:00")
         timeField.font = NSFont.monospacedDigitSystemFont(ofSize: 48, weight: .light)
         timeField.alignment = .center
         timeField.textColor = .labelColor
@@ -22,7 +21,6 @@ final class ArcProgressView: NSView {
         timeField.isBezeled = false
         addSubview(timeField)
     }
-
     required init?(coder: NSCoder) { fatalError() }
 
     override func layout() {
@@ -33,39 +31,27 @@ final class ArcProgressView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
         guard let ctx = NSGraphicsContext.current?.cgContext else { return }
-
         let center = CGPoint(x: bounds.midX, y: bounds.maxY - 12)
         let radius = min(bounds.width / 2, bounds.height) - arcWidth
-        let startAngle: CGFloat = .pi
-        let endAngle: CGFloat = 0
 
-        // Background arc
-        let bgPath = CGMutablePath()
-        bgPath.addArc(center: center, radius: radius,
-                      startAngle: startAngle, endAngle: endAngle, clockwise: false)
+        // Background arc (full top semicircle)
+        let bg = CGMutablePath()
+        bg.addArc(center: center, radius: radius, startAngle: .pi, endAngle: 0, clockwise: false)
         ctx.setStrokeColor(color.withAlphaComponent(0.15).cgColor)
-        ctx.setLineWidth(arcWidth)
-        ctx.setLineCap(.round)
-        ctx.addPath(bgPath)
-        ctx.strokePath()
+        ctx.setLineWidth(arcWidth); ctx.setLineCap(.round)
+        ctx.addPath(bg); ctx.strokePath()
 
-        // Progress arc
-        let progressPath = CGMutablePath()
-        let sweepAngle = CGFloat.pi * CGFloat(progress)
-        progressPath.addArc(center: center, radius: radius,
-                            startAngle: startAngle, endAngle: startAngle - sweepAngle,
-                            clockwise: false)
+        // Progress arc (fills left-to-right on top half)
+        let sweep = CGFloat.pi * CGFloat(progress)
+        let pg = CGMutablePath()
+        pg.addArc(center: center, radius: radius, startAngle: .pi, endAngle: .pi - sweep, clockwise: false)
         ctx.setStrokeColor(color.cgColor)
-        ctx.setLineWidth(arcWidth)
-        ctx.setLineCap(.round)
-        ctx.addPath(progressPath)
-        ctx.strokePath()
+        ctx.setLineWidth(arcWidth); ctx.setLineCap(.round)
+        ctx.addPath(pg); ctx.strokePath()
     }
 
-    func update(progress: Double, color: NSColor, timeText: String) {
+    func update(progress: Double, timeText: String) {
         self.progress = progress
-        self.color = color
-        self.timeText = timeText
         timeField.stringValue = timeText
     }
 }
@@ -74,373 +60,232 @@ final class ArcProgressView: NSView {
 
 final class LinearProgressBar: NSView {
     var progress: Double = 1.0 { didSet { updateBar() } }
-    var color: NSColor = .systemRed { didSet { updateBar() } }
-
-    private let trackLayer = CALayer()
-    private let barLayer = CALayer()
+    var color: NSColor = TimerManager.focusColor { didSet { updateBar() } }
+    private let track = CALayer(), bar = CALayer()
+    private let barHeight: CGFloat = 6
 
     override init(frame: NSRect) {
         super.init(frame: frame)
         wantsLayer = true
-        layer?.addSublayer(trackLayer)
-        layer?.addSublayer(barLayer)
+        layer?.addSublayer(track)
+        layer?.addSublayer(bar)
     }
-
     required init?(coder: NSCoder) { fatalError() }
-
     override func layout() {
         super.layout()
-        trackLayer.frame = bounds
-        trackLayer.cornerRadius = bounds.height / 2
-        trackLayer.backgroundColor = color.withAlphaComponent(0.15).cgColor
+        track.frame = bounds
+        track.cornerRadius = barHeight / 2
+        track.backgroundColor = color.withAlphaComponent(0.15).cgColor
         updateBar()
     }
-
     private func updateBar() {
-        let w = max(bounds.height, bounds.width * CGFloat(progress))
-        barLayer.frame = CGRect(x: 0, y: 0, width: w, height: bounds.height)
-        barLayer.cornerRadius = bounds.height / 2
-        barLayer.backgroundColor = color.cgColor
-    }
-
-    func update(progress: Double, color: NSColor) {
-        self.progress = progress
-        self.color = color
+        let w = max(barHeight, bounds.width * CGFloat(progress))
+        bar.frame = CGRect(x: 0, y: 0, width: w, height: bounds.height)
+        bar.cornerRadius = barHeight / 2
+        bar.backgroundColor = color.cgColor
     }
 }
 
-// MARK: - Main Content View
+// MARK: - Content View
 
 final class ContentView: NSView {
     private let timerManager: TimerManager
-    private var cancellables = Set<AnyCancellable>()
+    private var bag = Set<AnyCancellable>()
 
-    private let modeSegmented: NSSegmentedControl
-    private let arcView: ArcProgressView
-    private let linearBar: LinearProgressBar
+    private let arcView = ArcProgressView(frame: .zero)
+    private let linearBar = LinearProgressBar(frame: .zero)
     private var presetButtons: [NSButton] = []
-    private let customButton: NSButton
-    private let startPauseButton: NSButton
-    private let resetButton: NSButton
+    private let customBtn: NSButton
+    private let startBtn: NSButton
+    private let resetBtn: NSButton
 
+    // custom duration sheet
     private var customPanel: NSPanel?
-    private var customHoursField: NSTextField!
-    private var customMinutesField: NSTextField!
-    private var customHoursStepper: NSStepper!
-    private var customMinutesStepper: NSStepper!
+    private var hourStepper: NSStepper!, minStepper: NSStepper!
+    private var hourField: NSTextField!, minField: NSTextField!
 
     init(timerManager: TimerManager) {
         self.timerManager = timerManager
 
-        modeSegmented = NSSegmentedControl(labels: ["专注", "休息", "自定义"],
-                                            trackingMode: .selectOne,
-                                            target: nil, action: nil)
-        modeSegmented.selectedSegment = 0
+        startBtn = NSButton(title: "▶  开始", target: nil, action: nil)
+        startBtn.bezelStyle = .regularSquare; startBtn.isBordered = false; startBtn.wantsLayer = true
 
-        arcView = ArcProgressView(frame: .zero)
-        linearBar = LinearProgressBar(frame: .zero)
+        resetBtn = NSButton(title: "↺  重置", target: nil, action: nil)
+        resetBtn.bezelStyle = .regularSquare; resetBtn.isBordered = false; resetBtn.wantsLayer = true
 
-        startPauseButton = NSButton(title: "▶  开始", target: nil, action: nil)
-        startPauseButton.bezelStyle = .regularSquare
-        startPauseButton.isBordered = false
-        startPauseButton.wantsLayer = true
-
-        resetButton = NSButton(title: "↺  重置", target: nil, action: nil)
-        resetButton.bezelStyle = .regularSquare
-        resetButton.isBordered = false
-        resetButton.wantsLayer = true
-
-        customButton = NSButton(image: NSImage(systemSymbolName: "gearshape", accessibilityDescription: "自定义")!,
-                                 target: nil, action: nil)
-        customButton.bezelStyle = .regularSquare
-        customButton.isBordered = false
+        customBtn = NSButton(image: NSImage(systemSymbolName: "gearshape", accessibilityDescription: "自定义")!,
+                             target: nil, action: nil)
+        customBtn.bezelStyle = .regularSquare; customBtn.isBordered = false
 
         super.init(frame: .zero)
         wantsLayer = true
-
-        addSubview(modeSegmented)
         addSubview(arcView)
         addSubview(linearBar)
-
-        for (title, minutes) in [("15m", 15), ("30m", 30), ("45m", 45), ("60m", 60)] {
-            let btn = NSButton(title: title, target: nil, action: nil)
-            btn.bezelStyle = .regularSquare
-            btn.isBordered = false
-            btn.wantsLayer = true
-            btn.tag = minutes
-            presetButtons.append(btn)
-            addSubview(btn)
+        for (t, m) in [("15m",15), ("30m",30), ("45m",45), ("60m",60)] {
+            let b = NSButton(title: t, target: nil, action: nil)
+            b.bezelStyle = .regularSquare; b.isBordered = false; b.wantsLayer = true; b.tag = m
+            presetButtons.append(b); addSubview(b)
         }
-        addSubview(customButton)
-        addSubview(startPauseButton)
-        addSubview(resetButton)
-
-        setupActions()
-        setupObservers()
+        addSubview(customBtn)
+        addSubview(startBtn)
+        addSubview(resetBtn)
+        wireActions()
+        wireObservers()
         updateUI()
     }
-
     required init?(coder: NSCoder) { fatalError() }
 
-    // MARK: - Layout
+    // MARK: Layout
 
-    override func setFrameSize(_ newSize: NSSize) {
-        super.setFrameSize(newSize)
-        layoutSubviews()
-    }
-
+    override func setFrameSize(_ s: NSSize) { super.setFrameSize(s); layoutSubviews() }
     override func viewDidMoveToSuperview() {
         super.viewDidMoveToSuperview()
-        frame = NSRect(x: 0, y: 0, width: 360, height: 440)
+        frame = NSRect(x: 0, y: 0, width: 360, height: 400)
         layoutSubviews()
     }
 
     private func layoutSubviews() {
-        let w = bounds.width
-        let pad: CGFloat = 20
-        let topOffset: CGFloat = 36   // shift down to clear traffic-light buttons + title
+        let w = bounds.width, pad: CGFloat = 24
+        let titleGap: CGFloat = 36
 
-        modeSegmented.frame = NSRect(x: pad, y: bounds.height - 40 - topOffset, width: w - pad * 2, height: 28)
-        arcView.frame = NSRect(x: (w - 230) / 2, y: 140 - topOffset, width: 230, height: 140)
-        linearBar.frame = NSRect(x: pad + 20, y: 110 - topOffset, width: w - (pad + 20) * 2, height: 6)
+        // Arc — centered below title bar
+        arcView.frame = NSRect(x: (w - 230)/2, y: 130 - titleGap, width: 230, height: 140)
 
-        let btnW: CGFloat = 60
-        let btnH: CGFloat = 28
-        let totalBtnW = CGFloat(presetButtons.count) * btnW + CGFloat(presetButtons.count - 1) * 6 + 36
-        var x = (w - totalBtnW) / 2
+        // Linear bar
+        linearBar.frame = NSRect(x: pad + 20, y: 100 - titleGap, width: w - (pad + 20)*2, height: 6)
 
-        for btn in presetButtons {
-            btn.frame = NSRect(x: x, y: 68 - topOffset, width: btnW, height: btnH)
-            x += btnW + 6
+        // Preset buttons
+        let bw: CGFloat = 58, bh: CGFloat = 28, gap: CGFloat = 6
+        let totalW = CGFloat(presetButtons.count)*bw + CGFloat(presetButtons.count-1)*gap + 32
+        var x = (w - totalW)/2
+        for b in presetButtons {
+            b.frame = NSRect(x: x, y: 58 - titleGap, width: bw, height: bh)
+            x += bw + gap
         }
-        customButton.frame = NSRect(x: x + 4, y: 68 - topOffset, width: 28, height: 28)
+        customBtn.frame = NSRect(x: x + 4, y: 58 - titleGap, width: 28, height: 28)
 
-        startPauseButton.frame = NSRect(x: (w - 260) / 2, y: 20, width: 130, height: 38)
-        resetButton.frame = NSRect(x: startPauseButton.frame.maxX + 20, y: 24, width: 100, height: 28)
+        // Control buttons
+        startBtn.frame  = NSRect(x: (w - 250)/2, y: 14, width: 120, height: 38)
+        resetBtn.frame  = NSRect(x: startBtn.frame.maxX + 16, y: 19, width: 100, height: 28)
     }
 
-    // MARK: - Actions
+    // MARK: Actions
 
-    private func setupActions() {
-        modeSegmented.target = self
-        modeSegmented.action = #selector(modeChanged)
-
-        for btn in presetButtons {
-            btn.target = self
-            btn.action = #selector(presetClicked(_:))
-        }
-
-        customButton.target = self
-        customButton.action = #selector(showCustomPanel)
-
-        startPauseButton.target = self
-        startPauseButton.action = #selector(toggleTimer)
-
-        resetButton.target = self
-        resetButton.action = #selector(resetTimer)
+    private func wireActions() {
+        for b in presetButtons { b.target = self; b.action = #selector(presetHit) }
+        customBtn.target = self; customBtn.action = #selector(showCustom)
+        startBtn.target = self; startBtn.action = #selector(toggleTimer)
+        resetBtn.target = self; resetBtn.action = #selector(doReset)
     }
 
-    @objc private func modeChanged() {
-        let modes: [PomodoroMode] = [.focus, .break, .custom]
-        guard modeSegmented.selectedSegment < modes.count else { return }
-        timerManager.setMode(modes[modeSegmented.selectedSegment])
-    }
-
-    @objc private func presetClicked(_ sender: NSButton) {
+    @objc private func presetHit(_ sender: NSButton) {
         guard !timerManager.isRunning else { return }
-        timerManager.pause()
         timerManager.setDuration(minutes: sender.tag)
     }
+    @objc private func toggleTimer() { timerManager.isRunning ? timerManager.pause() : timerManager.start() }
+    @objc private func doReset() { timerManager.reset() }
 
-    @objc private func toggleTimer() {
-        timerManager.isRunning ? timerManager.pause() : timerManager.start()
-    }
+    // MARK: Custom duration
 
-    @objc private func resetTimer() {
-        timerManager.reset()
-    }
-
-    // MARK: - Custom Duration Panel
-
-    @objc private func showCustomPanel() {
+    @objc private func showCustom() {
         if customPanel == nil {
-            let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 280, height: 200),
-                                styleMask: [.titled, .closable],
-                                backing: .buffered, defer: false)
-            panel.title = "自定义时长"
-            panel.isReleasedWhenClosed = false
+            let p = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 280, height: 190),
+                            styleMask: [.titled, .closable], backing: .buffered, defer: false)
+            p.title = "自定义时长"; p.isReleasedWhenClosed = false
+            let c = NSView(frame: NSRect(x: 0, y: 0, width: 280, height: 190))
 
-            let content = NSView(frame: NSRect(x: 0, y: 0, width: 280, height: 200))
+            let hl = NSTextField(labelWithString: "小时"); hl.frame = NSRect(x: 36, y: 115, width: 36, height: 16); c.addSubview(hl)
+            hourStepper = NSStepper(frame: NSRect(x: 28, y: 80, width: 20, height: 28)); hourStepper.maxValue = 3
+            hourStepper.target = self; hourStepper.action = #selector(stepChanged); c.addSubview(hourStepper)
+            hourField = NSTextField(frame: NSRect(x: 56, y: 83, width: 30, height: 24)); hourField.isEditable = true
+            hourField.stringValue = "0"; hourField.alignment = .center; c.addSubview(hourField)
 
-            let hLabel = NSTextField(labelWithString: "小时")
-            hLabel.frame = NSRect(x: 40, y: 120, width: 40, height: 16)
-            content.addSubview(hLabel)
+            let ml = NSTextField(labelWithString: "分钟"); ml.frame = NSRect(x: 140, y: 115, width: 36, height: 16); c.addSubview(ml)
+            minStepper = NSStepper(frame: NSRect(x: 138, y: 80, width: 20, height: 28)); minStepper.maxValue = 59
+            minStepper.increment = 5; minStepper.integerValue = 25
+            minStepper.target = self; minStepper.action = #selector(stepChanged); c.addSubview(minStepper)
+            minField = NSTextField(frame: NSRect(x: 163, y: 83, width: 30, height: 24)); minField.isEditable = true
+            minField.stringValue = "25"; minField.alignment = .center; c.addSubview(minField)
 
-            customHoursStepper = NSStepper(frame: NSRect(x: 30, y: 85, width: 20, height: 28))
-            customHoursStepper.minValue = 0; customHoursStepper.maxValue = 2
-            customHoursStepper.target = self
-            customHoursStepper.action = #selector(stepperChanged)
-            content.addSubview(customHoursStepper)
+            let sum = NSTextField(labelWithString: "共 25 分钟"); sum.frame = NSRect(x: 0, y: 50, width: 280, height: 16)
+            sum.alignment = .center; sum.textColor = .secondaryLabelColor
+            sum.identifier = NSUserInterfaceItemIdentifier("sum"); c.addSubview(sum)
 
-            customHoursField = NSTextField(frame: NSRect(x: 60, y: 88, width: 30, height: 24))
-            customHoursField.isEditable = true
-            customHoursField.stringValue = "0"
-            customHoursField.alignment = .center
-            content.addSubview(customHoursField)
+            let cancel = NSButton(title: "取消", target: self, action: #selector(closeCustom))
+            cancel.frame = NSRect(x: 68, y: 10, width: 80, height: 28); c.addSubview(cancel)
+            let set = NSButton(title: "设置", target: self, action: #selector(applyCustom))
+            set.frame = NSRect(x: 152, y: 10, width: 80, height: 28); set.keyEquivalent = "\r"; c.addSubview(set)
 
-            let mLabel = NSTextField(labelWithString: "分钟")
-            mLabel.frame = NSRect(x: 140, y: 120, width: 40, height: 16)
-            content.addSubview(mLabel)
-
-            customMinutesStepper = NSStepper(frame: NSRect(x: 140, y: 85, width: 20, height: 28))
-            customMinutesStepper.minValue = 0; customMinutesStepper.maxValue = 59
-            customMinutesStepper.increment = 5
-            customMinutesStepper.integerValue = 25
-            customMinutesStepper.target = self
-            customMinutesStepper.action = #selector(stepperChanged)
-            content.addSubview(customMinutesStepper)
-
-            customMinutesField = NSTextField(frame: NSRect(x: 165, y: 88, width: 30, height: 24))
-            customMinutesField.isEditable = true
-            customMinutesField.stringValue = "25"
-            customMinutesField.alignment = .center
-            content.addSubview(customMinutesField)
-
-            let summary = NSTextField(labelWithString: "共 25 分钟")
-            summary.frame = NSRect(x: 0, y: 55, width: 280, height: 16)
-            summary.alignment = .center
-            summary.textColor = .secondaryLabelColor
-            summary.identifier = NSUserInterfaceItemIdentifier("summary")
-            content.addSubview(summary)
-
-            let cancelBtn = NSButton(title: "取消", target: self, action: #selector(closeCustomPanel))
-            cancelBtn.frame = NSRect(x: 70, y: 12, width: 80, height: 28)
-            content.addSubview(cancelBtn)
-
-            let setBtn = NSButton(title: "设置", target: self, action: #selector(applyCustomDuration))
-            setBtn.frame = NSRect(x: 155, y: 12, width: 80, height: 28)
-            setBtn.keyEquivalent = "\r"
-            content.addSubview(setBtn)
-
-            panel.contentView = content
-            customPanel = panel
+            p.contentView = c; customPanel = p
         }
-
-        if let window = self.window {
-            let panelFrame = customPanel!.frame
-            let parentFrame = window.frame
-            customPanel!.setFrameOrigin(NSPoint(
-                x: parentFrame.midX - panelFrame.width / 2,
-                y: parentFrame.midY - panelFrame.height / 2
-            ))
-            window.addChildWindow(customPanel!, ordered: .above)
+        if let w = window {
+            let pf = customPanel!.frame
+            customPanel!.setFrameOrigin(NSPoint(x: w.frame.midX - pf.width/2, y: w.frame.midY - pf.height/2))
+            w.addChildWindow(customPanel!, ordered: .above)
         }
         customPanel?.makeKeyAndOrderFront(nil)
     }
 
-    @objc private func stepperChanged() {
-        customHoursField.stringValue = "\(customHoursStepper.integerValue)"
-        customMinutesField.stringValue = "\(customMinutesStepper.integerValue)"
-        let total = customHoursStepper.integerValue * 60 + customMinutesStepper.integerValue
-        updateSummary(total)
-    }
-
-    private func updateSummary(_ total: Int) {
-        guard let content = customPanel?.contentView else { return }
-        for v in content.subviews {
-            if let tf = v as? NSTextField, tf.identifier?.rawValue == "summary" {
-                tf.stringValue = "共 \(total) 分钟"
-                return
-            }
+    @objc private func stepChanged() {
+        hourField.stringValue = "\(hourStepper.integerValue)"
+        minField.stringValue = "\(minStepper.integerValue)"
+        let t = hourStepper.integerValue * 60 + minStepper.integerValue
+        for v in customPanel?.contentView?.subviews ?? [] {
+            if let f = v as? NSTextField, f.identifier?.rawValue == "sum" { f.stringValue = "共 \(t) 分钟" }
         }
     }
 
-    @objc private func closeCustomPanel() {
-        if let window = self.window, let panel = customPanel {
-            window.removeChildWindow(panel)
-            panel.close()
-        }
+    @objc private func closeCustom() {
+        if let w = window, let p = customPanel { w.removeChildWindow(p); p.close() }
+    }
+    @objc private func applyCustom() {
+        let t = max(1, hourStepper.integerValue * 60 + minStepper.integerValue)
+        timerManager.setDuration(minutes: t); closeCustom()
     }
 
-    @objc private func applyCustomDuration() {
-        let total = max(1, customHoursStepper.integerValue * 60 + customMinutesStepper.integerValue)
-        timerManager.setDuration(minutes: total)
-        closeCustomPanel()
-    }
+    // MARK: Observe
 
-    // MARK: - Observers
-
-    private func setupObservers() {
+    private func wireObservers() {
         timerManager.objectWillChange
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in
-                self?.updateUI()
-            }
-            .store(in: &cancellables)
+            .sink { [weak self] _ in self?.updateUI() }
+            .store(in: &bag)
     }
 
-    // MARK: - UI Updates
+    // MARK: UI update
 
     private func updateUI() {
-        let m = timerManager
-        arcView.update(progress: m.progress, color: m.mode.nsColor, timeText: m.displayTime)
-        linearBar.update(progress: m.progress, color: m.mode.nsColor)
-
-        updateButton(startPauseButton,
-                     title: m.isRunning ? "⏸  暂停" : "▶  开始",
-                     color: m.mode.nsColor)
-
-        let atStart = m.remainingSeconds == m.totalSeconds && !m.isRunning
-        resetButton.isEnabled = !atStart
-
-        let modes: [PomodoroMode] = [.focus, .break, .custom]
-        if let idx = modes.firstIndex(of: m.mode), modeSegmented.selectedSegment != idx {
-            modeSegmented.selectedSegment = idx
-        }
-
-        updatePresetHighlights()
-    }
-
-    private func updatePresetHighlights() {
         let tm = timerManager
-        for btn in presetButtons {
-            let isSelected = tm.totalSeconds == btn.tag * 60 && !tm.isRunning && !tm.isFinished
-            stylePresetButton(btn, isSelected: isSelected)
+        let c = TimerManager.focusColor
+
+        arcView.update(progress: tm.progress, timeText: tm.displayTime)
+        arcView.color = c
+        linearBar.progress = tm.progress; linearBar.color = c
+
+        // Start button
+        let title = tm.isRunning ? "⏸  暂停" : "▶  开始"
+        startBtn.layer?.cornerRadius = startBtn.frame.height / 2
+        startBtn.layer?.backgroundColor = c.cgColor
+        startBtn.attributedTitle = NSAttributedString(string: title, attributes: [
+            .foregroundColor: NSColor.white, .font: NSFont.systemFont(ofSize: 14, weight: .semibold)
+        ])
+
+        // Reset
+        resetBtn.isEnabled = !(tm.remainingSeconds == tm.totalSeconds && !tm.isRunning)
+
+        // Preset highlights
+        for b in presetButtons {
+            let sel = tm.totalSeconds == b.tag * 60 && !tm.isRunning && !tm.isFinished
+            stylePreset(b, sel: sel)
         }
     }
 
-    private func updateButton(_ button: NSButton, title: String, color: NSColor) {
-        button.layer?.cornerRadius = button.frame.height / 2
-        button.layer?.backgroundColor = color.cgColor
-        button.attributedTitle = NSAttributedString(
-            string: title,
-            attributes: [
-                .foregroundColor: NSColor.white,
-                .font: NSFont.systemFont(ofSize: 14, weight: .semibold)
-            ]
-        )
-    }
-
-    private func stylePresetButton(_ button: NSButton, isSelected: Bool) {
-        button.layer?.cornerRadius = button.frame.height / 2
-        if isSelected {
-            button.layer?.backgroundColor = NSColor.controlAccentColor.cgColor
-            button.attributedTitle = NSAttributedString(
-                string: button.title,
-                attributes: [
-                    .foregroundColor: NSColor.white,
-                    .font: NSFont.systemFont(ofSize: 12, weight: .semibold)
-                ]
-            )
-        } else {
-            button.layer?.backgroundColor = NSColor.quaternaryLabelColor.cgColor
-            button.attributedTitle = NSAttributedString(
-                string: button.title,
-                attributes: [
-                    .foregroundColor: NSColor.labelColor,
-                    .font: NSFont.systemFont(ofSize: 12, weight: .regular)
-                ]
-            )
-        }
+    private func stylePreset(_ b: NSButton, sel: Bool) {
+        b.layer?.cornerRadius = b.frame.height / 2
+        b.layer?.backgroundColor = sel ? NSColor.controlAccentColor.cgColor : NSColor.quaternaryLabelColor.cgColor
+        b.attributedTitle = NSAttributedString(string: b.title, attributes: [
+            .foregroundColor: sel ? NSColor.white : NSColor.labelColor,
+            .font: NSFont.systemFont(ofSize: 12, weight: sel ? .semibold : .regular)
+        ])
     }
 }

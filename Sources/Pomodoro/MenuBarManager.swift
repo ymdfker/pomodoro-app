@@ -37,7 +37,7 @@ final class MenuBarManager: ObservableObject {
         progressLayer = CALayer()
         progressLayer.frame = trackLayer.bounds
         progressLayer.cornerRadius = 4
-        progressLayer.backgroundColor = timerManager.mode.nsColor.cgColor
+        progressLayer.backgroundColor = TimerManager.focusColor.cgColor
         progressLayer.anchorPoint = CGPoint(x: 0, y: 0.5)
         progressLayer.position = CGPoint(x: trackLayer.frame.minX, y: trackLayer.frame.midY)
         containerView.layer?.addSublayer(progressLayer)
@@ -69,25 +69,21 @@ final class MenuBarManager: ObservableObject {
 
     private func observeTimer() {
         timerManager.$remainingSeconds
-            .combineLatest(timerManager.$totalSeconds, timerManager.$mode)
+            .combineLatest(timerManager.$totalSeconds)
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] remaining, total, mode in
-                self?.updateProgress(remaining: remaining, total: total, mode: mode)
+            .sink { [weak self] remaining, total in
+                self?.updateProgress(remaining: remaining, total: total)
             }
             .store(in: &cancellables)
     }
 
-    private func updateProgress(remaining: Int, total: Int, mode: PomodoroMode) {
+    private func updateProgress(remaining: Int, total: Int) {
         let fraction = total > 0 ? CGFloat(remaining) / CGFloat(total) : 0
-        let fullWidth = trackLayer.bounds.width
-
-        // Deplete right-to-left: progress bar bounds shrink from right side
         progressLayer.bounds = CGRect(
             x: 0, y: 0,
-            width: fullWidth * fraction,
+            width: trackLayer.bounds.width * fraction,
             height: trackLayer.bounds.height
         )
-        progressLayer.backgroundColor = mode.nsColor.cgColor
         timeLabel.stringValue = timerManager.statusBarText
     }
 
