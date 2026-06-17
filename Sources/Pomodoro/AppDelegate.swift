@@ -2,14 +2,21 @@ import AppKit
 import UserNotifications
 
 final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
+    var quickTestMode = false
     private var window: NSWindow!
-    private let timerManager = TimerManager()
+    private var timerManager: TimerManager!
     private var menuBarManager: MenuBarManager!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // Set up notification delegate BEFORE requesting auth
-        UNUserNotificationCenter.current().delegate = self
-        NotificationManager.shared.requestAuthorization()
+        timerManager = TimerManager(quickTest: quickTestMode)
+
+        // Set up notification delegate (only works inside .app bundle)
+        if Bundle.main.bundleURL.path.hasSuffix(".app") || Bundle.main.bundlePath.contains(".app/") {
+            UNUserNotificationCenter.current().delegate = self
+            NotificationManager.shared.requestAuthorization()
+        } else {
+            print("[Pomodoro] Not running inside .app bundle — notifications use legacy path")
+        }
 
         let contentView = ContentView(timerManager: timerManager)
 

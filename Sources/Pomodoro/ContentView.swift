@@ -160,12 +160,12 @@ final class ContentView: NSView {
 
     private func layoutSubviews() {
         let w = bounds.width
-        let arcY:    CGFloat = 165
-        let arcH:    CGFloat = 135
-        let linearY: CGFloat = 150
+        let arcY:    CGFloat = 180
+        let arcH:    CGFloat = 118
+        let linearY: CGFloat = 153
         let presetY: CGFloat = 120
         let customY: CGFloat =  88
-        let startY:  CGFloat =  42
+        let startY:  CGFloat =  15
 
         arcView.frame   = NSRect(x: (w - 220)/2, y: arcY,    width: 220, height: arcH)
         linearBar.frame = NSRect(x: 48,            y: linearY, width: w - 96, height: 6)

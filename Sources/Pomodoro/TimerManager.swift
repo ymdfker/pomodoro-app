@@ -3,14 +3,20 @@ import Combine
 import AppKit
 
 final class TimerManager: ObservableObject {
-    @Published var remainingSeconds: Int = 25 * 60
-    @Published var totalSeconds: Int = 25 * 60
+    @Published var remainingSeconds: Int
+    @Published var totalSeconds: Int
     @Published var isRunning: Bool = false
     @Published var isFinished: Bool = false
 
     private var timer: AnyCancellable?
 
     static let focusColor = NSColor(red: 1.0, green: 0.42, blue: 0.42, alpha: 1.0)
+
+    init(quickTest: Bool = false) {
+        let seconds = quickTest ? 10 : 60 * 60
+        remainingSeconds = seconds
+        totalSeconds = seconds
+    }
 
     var progress: Double {
         guard totalSeconds > 0 else { return 0 }
@@ -67,12 +73,20 @@ final class TimerManager: ObservableObject {
         timer?.cancel()
         timer = nil
         remainingSeconds = 0
+
+        let doneMinutes = totalSeconds / 60
         DispatchQueue.main.async {
             NotificationManager.shared.playEndSound()
             NotificationManager.shared.fire(
                 title: "🍅 番茄钟完成!",
-                body: "专注了 \(self.totalSeconds / 60) 分钟"
+                body: "专注了 \(doneMinutes) 分钟"
             )
+        }
+        // Auto-reset after 3 seconds
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+            guard let self = self else { return }
+            self.remainingSeconds = self.totalSeconds
+            self.isFinished = false
         }
     }
 }
