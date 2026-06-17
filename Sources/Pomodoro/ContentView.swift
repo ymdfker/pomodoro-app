@@ -141,47 +141,49 @@ final class ContentView: NSView {
 
     private func buildCustomRow() {
         customRow.isHidden = true
-        // [field(48)+10+▲m▼(16)+10+✓(32)+8+✕(32)] = 156pt, ox = 72, rowH = 48
-        let ox: CGFloat = 72
+        // [field(48)+6+[m](14)+2+[▲▼ stack 14×24]+8+✓(30)+8+✕(30)] = 160pt, ox = 70
+        let ox: CGFloat = 70
         let rowH: CGFloat = 48
+        let midY = (rowH - 24) / 2
 
-        customField = NSTextField(frame: NSRect(x: ox, y: (rowH - 24)/2, width: 48, height: 24))
+        customField = NSTextField(frame: NSRect(x: ox, y: midY, width: 48, height: 24))
         customField.stringValue = "0"; customField.font = NSFont.systemFont(ofSize: 14)
         customField.alignment = .center
         customField.isBordered = true; customField.bezelStyle = .roundedBezel
         customRow.addSubview(customField)
 
-        // ▲▼ and label — all 16pt wide, perfectly aligned
-        let stackX = ox + 58
-        unitUpBtn = NSButton(image: NSImage(systemSymbolName: "chevron.up", accessibilityDescription: nil)!,
-                              target: self, action: #selector(unitUp))
-        unitUpBtn.frame = NSRect(x: stackX, y: 32, width: 16, height: 12)
-        unitUpBtn.isBordered = false; unitUpBtn.bezelStyle = .regularSquare
-        customRow.addSubview(unitUpBtn)
-
+        // Unit label — standalone, clear position
         unitLabel = NSTextField(labelWithString: "m")
-        unitLabel.frame = NSRect(x: stackX, y: 16, width: 16, height: 14)
+        unitLabel.frame = NSRect(x: ox + 54, y: midY, width: 14, height: 24)
         unitLabel.font = NSFont.systemFont(ofSize: 13, weight: .medium)
         unitLabel.alignment = .center; unitLabel.textColor = .labelColor
         customRow.addSubview(unitLabel)
 
+        // ▲▼ stacked to the right of label
+        let chevX = ox + 70
+        unitUpBtn = NSButton(image: NSImage(systemSymbolName: "chevron.up", accessibilityDescription: nil)!,
+                              target: self, action: #selector(unitUp))
+        unitUpBtn.frame = NSRect(x: chevX, y: rowH - 2 - 12, width: 14, height: 12)
+        unitUpBtn.isBordered = false; unitUpBtn.bezelStyle = .regularSquare
+        customRow.addSubview(unitUpBtn)
+
         unitDownBtn = NSButton(image: NSImage(systemSymbolName: "chevron.down", accessibilityDescription: nil)!,
                                 target: self, action: #selector(unitDown))
-        unitDownBtn.frame = NSRect(x: stackX, y: 2, width: 16, height: 12)
+        unitDownBtn.frame = NSRect(x: chevX, y: 2, width: 14, height: 12)
         unitDownBtn.isBordered = false; unitDownBtn.bezelStyle = .regularSquare
         customRow.addSubview(unitDownBtn)
 
-        let iconY = (rowH - 32)/2
+        let iconY = (rowH - 30)/2
         let set = NSButton(image: NSImage(systemSymbolName: "checkmark", accessibilityDescription: nil)!,
                             target: self, action: #selector(applyCustom))
-        set.frame = NSRect(x: ox + 84, y: iconY, width: 32, height: 32)
+        set.frame = NSRect(x: chevX + 22, y: iconY, width: 30, height: 30)
         set.isBordered = false; set.bezelStyle = .regularSquare
         set.keyEquivalent = "\r"
         customRow.addSubview(set)
 
         let cancel = NSButton(image: NSImage(systemSymbolName: "xmark", accessibilityDescription: nil)!,
                                target: self, action: #selector(hideCustom))
-        cancel.frame = NSRect(x: ox + 124, y: iconY, width: 32, height: 32)
+        cancel.frame = NSRect(x: chevX + 60, y: iconY, width: 30, height: 30)
         cancel.isBordered = false; cancel.bezelStyle = .regularSquare
         customRow.addSubview(cancel)
     }
