@@ -141,8 +141,8 @@ final class ContentView: NSView {
 
     private func buildCustomRow() {
         customRow.isHidden = true
-        // [field(42)] [m(14)] [▲▼(14)] [设置(50)] [取消(50)] = 190pt, ox = 55
-        let ox: CGFloat = 55
+        // [field(42)] [m(14)] [▲▼(14)] [✓(24)] [✕(24)] = 138pt
+        let ox: CGFloat = 81
 
         customField = NSTextField(frame: NSRect(x: ox, y: 4, width: 42, height: 22))
         customField.stringValue = "0"; customField.font = NSFont.systemFont(ofSize: 13)
@@ -170,27 +170,21 @@ final class ContentView: NSView {
         unitDownBtn.isBordered = false; unitDownBtn.bezelStyle = .inline
         customRow.addSubview(unitDownBtn)
 
-        // "设置" button
-        let set = NSButton(title: "设置", target: self, action: #selector(applyCustom))
-        set.frame = NSRect(x: ox + 86, y: 2, width: 50, height: 24)
-        set.bezelStyle = .regularSquare; set.isBordered = false; set.wantsLayer = true
-        set.layer?.cornerRadius = 12
-        set.layer?.backgroundColor = NSColor.controlAccentColor.cgColor
-        set.attributedTitle = NSAttributedString(string: "设置", attributes: [
-            .foregroundColor: NSColor.white, .font: NSFont.systemFont(ofSize: 12, weight: .medium)
-        ])
+        // ✓ checkmark
+        let set = NSButton(image: NSImage(systemSymbolName: "checkmark.circle.fill", accessibilityDescription: "✓")!,
+                            target: self, action: #selector(applyCustom))
+        set.frame = NSRect(x: ox + 86, y: 2, width: 24, height: 24)
+        set.isBordered = false; set.bezelStyle = .regularSquare
+        set.contentTintColor = NSColor(red: 0.32, green: 0.81, blue: 0.41, alpha: 1) // green
         set.keyEquivalent = "\r"
         customRow.addSubview(set)
 
-        // "取消" button
-        let cancel = NSButton(title: "取消", target: self, action: #selector(hideCustom))
-        cancel.frame = NSRect(x: ox + 140, y: 2, width: 50, height: 24)
-        cancel.bezelStyle = .regularSquare; cancel.isBordered = false; cancel.wantsLayer = true
-        cancel.layer?.cornerRadius = 12
-        cancel.layer?.backgroundColor = NSColor.quaternaryLabelColor.cgColor
-        cancel.attributedTitle = NSAttributedString(string: "取消", attributes: [
-            .foregroundColor: NSColor.labelColor, .font: NSFont.systemFont(ofSize: 12, weight: .regular)
-        ])
+        // ✕ xmark
+        let cancel = NSButton(image: NSImage(systemSymbolName: "xmark.circle.fill", accessibilityDescription: "✕")!,
+                               target: self, action: #selector(hideCustom))
+        cancel.frame = NSRect(x: ox + 114, y: 2, width: 24, height: 24)
+        cancel.isBordered = false; cancel.bezelStyle = .regularSquare
+        cancel.contentTintColor = NSColor.tertiaryLabelColor
         customRow.addSubview(cancel)
     }
 
