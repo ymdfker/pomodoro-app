@@ -7,7 +7,6 @@ final class MenuBarManager: ObservableObject {
     private var progressLayer: CALayer!
     private var trackLayer: CALayer!
     private var timeLabel: NSTextField!
-    private var containerView: NSView!
 
     private var timerManager: TimerManager
     private var cancellables = Set<AnyCancellable>()
@@ -19,30 +18,36 @@ final class MenuBarManager: ObservableObject {
     }
 
     private func setupStatusItem() {
-        statusItem = NSStatusBar.system.statusItem(withLength: 130)
-        statusItem.autosaveName = "PomodoroMenuBar"
+        let barW: CGFloat = 78
+        let barH: CGFloat = 18
+        let totalW: CGFloat = barW + 4  // tight fit
+
+        statusItem = NSStatusBar.system.statusItem(withLength: totalW)
 
         let height = NSStatusBar.system.thickness
-        containerView = NSView(frame: NSRect(x: 0, y: 0, width: 126, height: height))
-        containerView.wantsLayer = true
+        guard let button = statusItem.button else { return }
 
-        // Track (background)
+        // Container fills the button exactly
+        button.wantsLayer = true
+        button.frame = NSRect(x: 0, y: 0, width: totalW, height: height)
+
+        // Track layer (background bar)
         trackLayer = CALayer()
-        trackLayer.frame = NSRect(x: 2, y: (height - 18) / 2, width: 90, height: 18)
+        trackLayer.frame = NSRect(x: 2, y: (height - barH) / 2, width: barW, height: barH)
         trackLayer.cornerRadius = 4
         trackLayer.backgroundColor = NSColor.tertiaryLabelColor.withAlphaComponent(0.2).cgColor
-        containerView.layer?.addSublayer(trackLayer)
+        button.layer?.addSublayer(trackLayer)
 
-        // Progress (color fill, depletes right-to-left via bounds change)
+        // Progress layer
         progressLayer = CALayer()
         progressLayer.frame = trackLayer.bounds
         progressLayer.cornerRadius = 4
         progressLayer.backgroundColor = TimerManager.focusColor.cgColor
         progressLayer.anchorPoint = CGPoint(x: 0, y: 0.5)
         progressLayer.position = CGPoint(x: trackLayer.frame.minX, y: trackLayer.frame.midY)
-        containerView.layer?.addSublayer(progressLayer)
+        button.layer?.addSublayer(progressLayer)
 
-        // Time label centered on top of bar
+        // Time label centered on bar
         timeLabel = NSTextField(labelWithString: timerManager.statusBarText)
         timeLabel.font = .monospacedDigitSystemFont(ofSize: 11, weight: .medium)
         timeLabel.alignment = .center
@@ -50,21 +55,15 @@ final class MenuBarManager: ObservableObject {
         timeLabel.backgroundColor = .clear
         timeLabel.isBezeled = false
         timeLabel.sizeToFit()
-        let labelWidth: CGFloat = 50
-        timeLabel.frame = NSRect(
-            x: trackLayer.frame.midX - labelWidth / 2,
-            y: trackLayer.frame.midY - timeLabel.frame.height / 2,
-            width: labelWidth,
-            height: timeLabel.frame.height
-        )
-        containerView.addSubview(timeLabel)
+        let labelW: CGFloat = 50
+        timeLabel.frame = NSRect(x: (totalW - labelW) / 2,
+                                  y: (height - timeLabel.frame.height) / 2,
+                                  width: labelW, height: timeLabel.frame.height)
+        button.addSubview(timeLabel)
 
-        // Click gesture to toggle window
-        let clickGesture = NSClickGestureRecognizer(target: self, action: #selector(statusItemClicked))
-        containerView.addGestureRecognizer(clickGesture)
-
-        statusItem.button?.addSubview(containerView)
-        statusItem.button?.frame = containerView.frame
+        // Click via button action (reliable)
+        button.target = self
+        button.action = #selector(toggleWindow)
     }
 
     private func observeTimer() {
@@ -87,10 +86,9 @@ final class MenuBarManager: ObservableObject {
         timeLabel.stringValue = timerManager.statusBarText
     }
 
-    @objc private func statusItemClicked() {
+    @objc private func toggleWindow() {
         guard let window = NSApp.windows.first(where: { $0.title.contains("Pomodoro") })
-            ?? NSApp.windows.first else { return }
-
+                ?? NSApp.windows.first else { return }
         if window.isVisible {
             window.orderOut(nil)
         } else {

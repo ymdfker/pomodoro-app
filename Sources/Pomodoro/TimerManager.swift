@@ -24,6 +24,9 @@ final class TimerManager: ObservableObject {
     }
 
     var displayTime: String {
+        if remainingSeconds < 60 {
+            return "\(remainingSeconds)s"
+        }
         let m = remainingSeconds / 60
         let s = remainingSeconds % 60
         return String(format: "%02d:%02d", m, s)
