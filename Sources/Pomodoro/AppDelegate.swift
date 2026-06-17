@@ -14,7 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         let contentView = ContentView(timerManager: timerManager)
 
         window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 360, height: 440),
+            contentRect: NSRect(x: 0, y: 0, width: 360, height: 370),
             styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
@@ -26,7 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         window.center()
 
         // Visual effect background (frosted glass)
-        let effectView = NSVisualEffectView(frame: NSRect(x: 0, y: 0, width: 360, height: 440))
+        let effectView = NSVisualEffectView(frame: NSRect(x: 0, y: 0, width: 360, height: 370))
         effectView.material = .underWindowBackground
         effectView.blendingMode = .behindWindow
         effectView.state = .active
