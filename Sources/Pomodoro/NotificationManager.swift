@@ -6,48 +6,29 @@ final class NotificationManager {
     private init() {}
 
     func requestAuthorization() {
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, error in
-            print("[Pomodoro] Notification auth: granted=\(granted), error=\(error?.localizedDescription ?? "none")")
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
+            print("[Pomodoro] Notification auth granted=\(granted)")
         }
     }
 
     func fire(title: String, body: String) {
-        print("[Pomodoro] fire() called: \(title) — \(body)")
+        DispatchQueue.main.async {
+            // Primary: UNUserNotificationCenter (system banner)
+            let content = UNMutableNotificationContent()
+            content.title = title; content.body = body; content.sound = .default
+            UNUserNotificationCenter.current().add(
+                UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
+            ) { _ in }
 
-        // Primary: UNUserNotificationCenter
-        let content = UNMutableNotificationContent()
-        content.title = title
-        content.body = body
-        content.sound = .default
-
-        let request = UNNotificationRequest(
-            identifier: UUID().uuidString,
-            content: content,
-            trigger: nil
-        )
-        UNUserNotificationCenter.current().add(request) { error in
-            if let error = error {
-                print("[Pomodoro] UNNotification error: \(error.localizedDescription)")
-            } else {
-                print("[Pomodoro] UNNotification delivered OK")
-            }
+            // Fallback: legacy NSUserNotification (always delivers on macOS)
+            let n = NSUserNotification()
+            n.title = title; n.informativeText = body
+            n.soundName = NSUserNotificationDefaultSoundName
+            NSUserNotificationCenter.default.deliver(n)
         }
-
-        // Fallback: NSUserNotification (works on all macOS versions, no entitlements)
-        let legacy = NSUserNotification()
-        legacy.title = title
-        legacy.informativeText = body
-        legacy.soundName = NSUserNotificationDefaultSoundName
-        NSUserNotificationCenter.default.deliver(legacy)
-        print("[Pomodoro] Legacy notification delivered")
     }
 
     func playEndSound() {
-        if let sound = NSSound(named: "Glass") {
-            sound.play()
-        } else {
-            NSSound.beep()
-        }
-        print("[Pomodoro] Sound played")
+        if let s = NSSound(named: "Glass") { s.play() } else { NSSound.beep() }
     }
 }

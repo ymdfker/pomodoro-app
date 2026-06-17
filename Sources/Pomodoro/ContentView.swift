@@ -132,23 +132,24 @@ final class ContentView: NSView {
     private func buildCustomRow() {
         customRow.isHidden = true
 
-        let lbl = NSTextField(labelWithString: "时长 (分钟):")
-        lbl.frame = NSRect(x: 0, y: 4, width: 80, height: 16)
-        lbl.font = NSFont.systemFont(ofSize: 11); lbl.textColor = .secondaryLabelColor
-        customRow.addSubview(lbl)
-
-        customField = NSTextField(frame: NSRect(x: 82, y: 2, width: 50, height: 22))
-        customField.stringValue = "25"
-        customField.font = NSFont.systemFont(ofSize: 13)
+        customField = NSTextField(frame: NSRect(x: 0, y: 0, width: 40, height: 24))
+        customField.stringValue = "0"
+        customField.font = NSFont.systemFont(ofSize: 14)
+        customField.alignment = .center
         customRow.addSubview(customField)
 
+        let minLbl = NSTextField(labelWithString: "min")
+        minLbl.frame = NSRect(x: 44, y: 2, width: 24, height: 16)
+        minLbl.font = NSFont.systemFont(ofSize: 11); minLbl.textColor = .secondaryLabelColor
+        customRow.addSubview(minLbl)
+
         let set = NSButton(title: "设置", target: self, action: #selector(applyCustom))
-        set.frame = NSRect(x: 142, y: 0, width: 55, height: 24)
+        set.frame = NSRect(x: 76, y: 0, width: 55, height: 24)
         set.bezelStyle = .rounded; set.controlSize = .small
         customRow.addSubview(set)
 
         let cancel = NSButton(title: "取消", target: self, action: #selector(hideCustom))
-        cancel.frame = NSRect(x: 202, y: 0, width: 50, height: 24)
+        cancel.frame = NSRect(x: 136, y: 0, width: 50, height: 24)
         cancel.bezelStyle = .rounded; cancel.controlSize = .small
         customRow.addSubview(cancel)
     }
@@ -160,11 +161,11 @@ final class ContentView: NSView {
 
     private func layoutSubviews() {
         let w = bounds.width
-        let arcY:    CGFloat = 180
-        let arcH:    CGFloat = 118
-        let linearY: CGFloat = 153
-        let presetY: CGFloat = 120
-        let customY: CGFloat =  88
+        // preset row and custom row share same y — only one visible at a time
+        let arcY:    CGFloat = 170
+        let arcH:    CGFloat = 110
+        let linearY: CGFloat = 145
+        let pickerY: CGFloat = 105   // presets OR custom row
         let startY:  CGFloat =  15
 
         arcView.frame   = NSRect(x: (w - 220)/2, y: arcY,    width: 220, height: arcH)
@@ -174,11 +175,11 @@ final class ContentView: NSView {
         let totalW = CGFloat(presetButtons.count)*bw + CGFloat(presetButtons.count-1)*gap + 32
         var x = (w - totalW)/2
         for b in presetButtons {
-            b.frame = NSRect(x: x, y: presetY, width: bw, height: bh); x += bw + gap
+            b.frame = NSRect(x: x, y: pickerY, width: bw, height: bh); x += bw + gap
         }
-        customBtn.frame = NSRect(x: x + 4, y: presetY, width: 26, height: 26)
+        customBtn.frame = NSRect(x: x + 4, y: pickerY, width: 26, height: 26)
 
-        customRow.frame = NSRect(x: 30, y: customY, width: w - 60, height: 28)
+        customRow.frame = NSRect(x: 30, y: pickerY + 1, width: w - 60, height: 26)
         startBtn.frame  = NSRect(x: (w - 250)/2, y: startY, width: 120, height: 38)
         resetBtn.frame  = NSRect(x: startBtn.frame.maxX + 20, y: startY + 6, width: 100, height: 26)
     }
@@ -193,9 +194,24 @@ final class ContentView: NSView {
     @objc private func doReset() { tm.reset() }
 
     @objc private func toggleCustom() {
-        showingCustom.toggle(); customRow.isHidden = !showingCustom
+        showingCustom.toggle()
+        customRow.isHidden = !showingCustom
+        // Hide presets + gear when custom shown (same row position)
+        for b in presetButtons { b.isHidden = showingCustom }
+        customBtn.isHidden = showingCustom
+        if showingCustom {
+            customField.stringValue = "0"
+            DispatchQueue.main.async {
+                self.window?.makeFirstResponder(self.customField)
+                self.customField.selectText(nil)
+            }
+        }
     }
-    @objc private func hideCustom() { showingCustom = false; customRow.isHidden = true }
+    @objc private func hideCustom() {
+        showingCustom = false; customRow.isHidden = true
+        for b in presetButtons { b.isHidden = false }
+        customBtn.isHidden = false
+    }
     @objc private func applyCustom() {
         let val = Int(customField.stringValue) ?? 25
         tm.setDuration(minutes: max(1, min(240, val)))
