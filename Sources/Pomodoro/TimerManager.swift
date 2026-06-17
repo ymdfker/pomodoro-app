@@ -59,8 +59,12 @@ final class TimerManager: ObservableObject {
     }
 
     func setDuration(minutes: Int) {
+        setDurationSeconds(minutes * 60)
+    }
+
+    func setDurationSeconds(_ seconds: Int) {
         pause()
-        totalSeconds = minutes * 60
+        totalSeconds = max(1, seconds)
         remainingSeconds = totalSeconds
         isFinished = false
     }
