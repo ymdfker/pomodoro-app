@@ -141,47 +141,49 @@ final class ContentView: NSView {
 
     private func buildCustomRow() {
         customRow.isHidden = true
-        // [field(44)+8+▲m▼(16)+8+✓(28)+8+✕(28)] = 140pt, ox = 80, rowH = 38
-        let ox: CGFloat = 80
-        let rowH: CGFloat = 38
+        // [field(48)+10+▲m▼(22)+10+✓(32)+8+✕(32)] = 162pt, ox = 69, rowH = 48
+        let ox: CGFloat = 69
+        let rowH: CGFloat = 48
 
-        customField = NSTextField(frame: NSRect(x: ox, y: (rowH - 22)/2, width: 44, height: 22))
-        customField.stringValue = "0"; customField.font = NSFont.systemFont(ofSize: 13)
+        customField = NSTextField(frame: NSRect(x: ox, y: (rowH - 24)/2, width: 48, height: 24))
+        customField.stringValue = "0"; customField.font = NSFont.systemFont(ofSize: 14)
         customField.alignment = .center
         customField.isBordered = true; customField.bezelStyle = .roundedBezel
         customRow.addSubview(customField)
 
-        // ▲ at top, label in middle, ▼ at bottom — no overlap
-        let stackX = ox + 52
+        let stackX = ox + 58
+        // ▲ (top)
         unitUpBtn = NSButton(image: NSImage(systemSymbolName: "chevron.up", accessibilityDescription: nil)!,
                               target: self, action: #selector(unitUp))
-        unitUpBtn.frame = NSRect(x: stackX, y: 26, width: 16, height: 8)
+        unitUpBtn.frame = NSRect(x: stackX, y: 32, width: 22, height: 12)
         unitUpBtn.isBordered = false; unitUpBtn.bezelStyle = .regularSquare
         customRow.addSubview(unitUpBtn)
 
+        // unit label (center)
         unitLabel = NSTextField(labelWithString: "m")
-        unitLabel.frame = NSRect(x: stackX + 2, y: 12, width: 12, height: 12)
-        unitLabel.font = NSFont.systemFont(ofSize: 11, weight: .medium)
+        unitLabel.frame = NSRect(x: stackX + 3, y: 16, width: 16, height: 16)
+        unitLabel.font = NSFont.systemFont(ofSize: 14, weight: .medium)
         unitLabel.alignment = .center; unitLabel.textColor = .labelColor
         customRow.addSubview(unitLabel)
 
+        // ▼ (bottom)
         unitDownBtn = NSButton(image: NSImage(systemSymbolName: "chevron.down", accessibilityDescription: nil)!,
                                 target: self, action: #selector(unitDown))
-        unitDownBtn.frame = NSRect(x: stackX, y: 2, width: 16, height: 8)
+        unitDownBtn.frame = NSRect(x: stackX, y: 2, width: 22, height: 12)
         unitDownBtn.isBordered = false; unitDownBtn.bezelStyle = .regularSquare
         customRow.addSubview(unitDownBtn)
 
-        let iconY = (rowH - 28)/2
+        let iconY = (rowH - 32)/2
         let set = NSButton(image: NSImage(systemSymbolName: "checkmark", accessibilityDescription: nil)!,
                             target: self, action: #selector(applyCustom))
-        set.frame = NSRect(x: ox + 76, y: iconY, width: 28, height: 28)
+        set.frame = NSRect(x: ox + 90, y: iconY, width: 32, height: 32)
         set.isBordered = false; set.bezelStyle = .regularSquare
         set.keyEquivalent = "\r"
         customRow.addSubview(set)
 
         let cancel = NSButton(image: NSImage(systemSymbolName: "xmark", accessibilityDescription: nil)!,
                                target: self, action: #selector(hideCustom))
-        cancel.frame = NSRect(x: ox + 112, y: iconY, width: 28, height: 28)
+        cancel.frame = NSRect(x: ox + 130, y: iconY, width: 32, height: 32)
         cancel.isBordered = false; cancel.bezelStyle = .regularSquare
         customRow.addSubview(cancel)
     }
@@ -207,7 +209,7 @@ final class ContentView: NSView {
             b.frame = NSRect(x: x, y: pickerY, width: bw, height: bh); x += bw + gap
         }
         customBtn.frame  = NSRect(x: x + 4, y: pickerY, width: 26, height: 26)
-        customRow.frame  = NSRect(x: 30, y: pickerY - 4, width: w - 60, height: 38)
+        customRow.frame  = NSRect(x: 30, y: pickerY - 8, width: w - 60, height: 48)
         startBtn.frame   = NSRect(x: (w - 44)/2, y: startY, width: 44, height: 44)
         resetBtn.frame   = NSRect(x: startBtn.frame.maxX + 12, y: startY, width: 32, height: 32)
     }
