@@ -33,15 +33,13 @@ final class ArcProgressView: NSView {
         let bg = CGMutablePath()
         bg.addArc(center: center, radius: radius, startAngle: .pi, endAngle: 0, clockwise: false)
         ctx.setStrokeColor(color.withAlphaComponent(0.15).cgColor)
-        ctx.setLineWidth(arcWidth); ctx.setLineCap(.round)
-        ctx.addPath(bg); ctx.strokePath()
+        ctx.setLineWidth(arcWidth); ctx.setLineCap(.round); ctx.addPath(bg); ctx.strokePath()
 
         let sweep = CGFloat.pi * CGFloat(progress)
         let pg = CGMutablePath()
         pg.addArc(center: center, radius: radius, startAngle: .pi, endAngle: .pi - sweep, clockwise: false)
         ctx.setStrokeColor(color.cgColor)
-        ctx.setLineWidth(arcWidth); ctx.setLineCap(.round)
-        ctx.addPath(pg); ctx.strokePath()
+        ctx.setLineWidth(arcWidth); ctx.setLineCap(.round); ctx.addPath(pg); ctx.strokePath()
     }
 
     func update(progress: Double, timeText: String) {
@@ -81,12 +79,9 @@ final class ContentView: NSView {
     private let startBtn: NSButton
     private let resetBtn: NSButton
 
-    // Inline custom duration controls (shown/hidden instead of floating panel)
+    // Inline custom row — just a text field + set/cancel buttons
     private let customRow = NSView()
-    private var hourStep: NSStepper!, minStep: NSStepper!
-    private var hourFld: NSTextField!, minFld: NSTextField!
-    private var sumLabel: NSTextField!
-    private var applyBtn: NSButton!
+    private var customField: NSTextField!
     private var showingCustom = false
 
     init(timerManager: TimerManager) {
@@ -117,7 +112,6 @@ final class ContentView: NSView {
         addSubview(startBtn)
         addSubview(resetBtn)
 
-        // Build custom row
         buildCustomRow()
 
         for b in presetButtons { b.target = self; b.action = #selector(presetHit) }
@@ -133,83 +127,50 @@ final class ContentView: NSView {
     }
     required init?(coder: NSCoder) { fatalError() }
 
-    // MARK: Custom row build
+    // MARK: Custom row
 
     private func buildCustomRow() {
         customRow.isHidden = true
-        customRow.wantsLayer = true
 
-        hourStep = NSStepper(frame: NSRect(x: 18, y: 0, width: 20, height: 28))
-        hourStep.maxValue = 3; hourStep.integerValue = 0
-        hourStep.target = self; hourStep.action = #selector(onCustomStep)
-        customRow.addSubview(hourStep)
+        let lbl = NSTextField(labelWithString: "时长 (分钟):")
+        lbl.frame = NSRect(x: 0, y: 4, width: 80, height: 16)
+        lbl.font = NSFont.systemFont(ofSize: 11); lbl.textColor = .secondaryLabelColor
+        customRow.addSubview(lbl)
 
-        hourFld = NSTextField(frame: NSRect(x: 42, y: 2, width: 24, height: 22))
-        hourFld.isEditable = true; hourFld.stringValue = "0"; hourFld.alignment = .center
-        hourFld.font = NSFont.systemFont(ofSize: 12)
-        customRow.addSubview(hourFld)
+        customField = NSTextField(frame: NSRect(x: 82, y: 2, width: 50, height: 22))
+        customField.stringValue = "25"
+        customField.font = NSFont.systemFont(ofSize: 13)
+        customRow.addSubview(customField)
 
-        let hl = NSTextField(labelWithString: "h")
-        hl.frame = NSRect(x: 68, y: 4, width: 12, height: 16)
-        hl.font = NSFont.systemFont(ofSize: 10); hl.textColor = .secondaryLabelColor
-        customRow.addSubview(hl)
-
-        minStep = NSStepper(frame: NSRect(x: 90, y: 0, width: 20, height: 28))
-        minStep.maxValue = 59; minStep.increment = 5; minStep.integerValue = 25
-        minStep.target = self; minStep.action = #selector(onCustomStep)
-        customRow.addSubview(minStep)
-
-        minFld = NSTextField(frame: NSRect(x: 114, y: 2, width: 24, height: 22))
-        minFld.isEditable = true; minFld.stringValue = "25"; minFld.alignment = .center
-        minFld.font = NSFont.systemFont(ofSize: 12)
-        customRow.addSubview(minFld)
-
-        let ml = NSTextField(labelWithString: "m")
-        ml.frame = NSRect(x: 140, y: 4, width: 12, height: 16)
-        ml.font = NSFont.systemFont(ofSize: 10); ml.textColor = .secondaryLabelColor
-        customRow.addSubview(ml)
-
-        sumLabel = NSTextField(labelWithString: "= 25m")
-        sumLabel.frame = NSRect(x: 158, y: 4, width: 50, height: 16)
-        sumLabel.font = NSFont.systemFont(ofSize: 12, weight: .medium)
-        sumLabel.textColor = .secondaryLabelColor
-        customRow.addSubview(sumLabel)
-
-        applyBtn = NSButton(title: "设置", target: self, action: #selector(applyCustom))
-        applyBtn.frame = NSRect(x: 218, y: 0, width: 60, height: 24)
-        applyBtn.bezelStyle = .rounded
-        applyBtn.controlSize = .small
-        customRow.addSubview(applyBtn)
+        let set = NSButton(title: "设置", target: self, action: #selector(applyCustom))
+        set.frame = NSRect(x: 142, y: 0, width: 55, height: 24)
+        set.bezelStyle = .rounded; set.controlSize = .small
+        customRow.addSubview(set)
 
         let cancel = NSButton(title: "取消", target: self, action: #selector(hideCustom))
-        cancel.frame = NSRect(x: 280, y: 0, width: 50, height: 24)
+        cancel.frame = NSRect(x: 202, y: 0, width: 50, height: 24)
         cancel.bezelStyle = .rounded; cancel.controlSize = .small
         customRow.addSubview(cancel)
     }
 
-    // MARK: Layout
+    // MARK: Layout — square 360×360
 
     override func setFrameSize(_ s: NSSize) { super.setFrameSize(s); layoutSubviews() }
-    override func viewDidMoveToSuperview() {
-        super.viewDidMoveToSuperview()
-        layoutSubviews()
-    }
+    override func viewDidMoveToSuperview() { super.viewDidMoveToSuperview(); layoutSubviews() }
 
     private func layoutSubviews() {
         let w = bounds.width
-        // Fixed positions — no conditional shifting.
-        // customRow sits between presets and buttons; when hidden, space remains.
-        let arcY:    CGFloat = 133
-        let arcH:    CGFloat = 115
-        let linearY: CGFloat = 118
-        let presetY: CGFloat =  86
-        let customY: CGFloat =  54
-        let startY:  CGFloat =  14
+        let arcY:    CGFloat = 165
+        let arcH:    CGFloat = 135
+        let linearY: CGFloat = 150
+        let presetY: CGFloat = 120
+        let customY: CGFloat =  88
+        let startY:  CGFloat =  42
 
         arcView.frame   = NSRect(x: (w - 220)/2, y: arcY,    width: 220, height: arcH)
         linearBar.frame = NSRect(x: 48,            y: linearY, width: w - 96, height: 6)
 
-        let bw: CGFloat = 58, bh: CGFloat = 24, gap: CGFloat = 6
+        let bw: CGFloat = 56, bh: CGFloat = 24, gap: CGFloat = 8
         let totalW = CGFloat(presetButtons.count)*bw + CGFloat(presetButtons.count-1)*gap + 32
         var x = (w - totalW)/2
         for b in presetButtons {
@@ -217,43 +178,30 @@ final class ContentView: NSView {
         }
         customBtn.frame = NSRect(x: x + 4, y: presetY, width: 26, height: 26)
 
-        customRow.frame = NSRect(x: 15, y: customY, width: w - 30, height: 28)
-        startBtn.frame  = NSRect(x: (w - 250)/2, y: startY,   width: 120, height: 36)
-        resetBtn.frame  = NSRect(x: startBtn.frame.maxX + 16, y: startY + 4, width: 100, height: 26)
+        customRow.frame = NSRect(x: 30, y: customY, width: w - 60, height: 28)
+        startBtn.frame  = NSRect(x: (w - 250)/2, y: startY, width: 120, height: 38)
+        resetBtn.frame  = NSRect(x: startBtn.frame.maxX + 20, y: startY + 6, width: 100, height: 26)
     }
 
     // MARK: Actions
 
     @objc private func presetHit(_ sender: NSButton) {
         guard !tm.isRunning else { return }
-        tm.setDuration(minutes: sender.tag)
-        hideCustom()
+        tm.setDuration(minutes: sender.tag); hideCustom()
     }
     @objc private func toggleTimer() { tm.isRunning ? tm.pause() : tm.start() }
+    @objc private func doReset() { tm.reset() }
 
-    @objc private func doReset() {
-        // Wire reset action — done in init
-    }
-
-    // Custom duration
     @objc private func toggleCustom() {
-        showingCustom.toggle()
-        customRow.isHidden = !showingCustom
-        if showingCustom && tm.isRunning { tm.pause() }
-        layoutSubviews()
+        showingCustom.toggle(); customRow.isHidden = !showingCustom
     }
-    @objc private func hideCustom() { if showingCustom { toggleCustom() } }
-    @objc private func onCustomStep() {
-        hourFld.stringValue = "\(hourStep.integerValue)"
-        minFld.stringValue = "\(minStep.integerValue)"
-        let t = hourStep.integerValue * 60 + minStep.integerValue
-        sumLabel.stringValue = "= \(t)m"
-    }
+    @objc private func hideCustom() { showingCustom = false; customRow.isHidden = true }
     @objc private func applyCustom() {
-        let t = max(1, hourStep.integerValue * 60 + minStep.integerValue)
-        tm.setDuration(minutes: t)
+        let val = Int(customField.stringValue) ?? 25
+        tm.setDuration(minutes: max(1, min(240, val)))
         hideCustom()
     }
+    @objc private func doEnter(_ sender: NSTextField) { applyCustom() }
 
     // MARK: Refresh
 
