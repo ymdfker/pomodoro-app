@@ -141,46 +141,47 @@ final class ContentView: NSView {
 
     private func buildCustomRow() {
         customRow.isHidden = true
-        // [field(44)+8+▲m▼(16)+8+✓(28)+8+✕(28)] = 140pt, ox = 80
+        // [field(44)+8+▲m▼(16)+8+✓(28)+8+✕(28)] = 140pt, ox = 80, rowH = 38
         let ox: CGFloat = 80
+        let rowH: CGFloat = 38
 
-        customField = NSTextField(frame: NSRect(x: ox, y: 4, width: 44, height: 22))
+        customField = NSTextField(frame: NSRect(x: ox, y: (rowH - 22)/2, width: 44, height: 22))
         customField.stringValue = "0"; customField.font = NSFont.systemFont(ofSize: 13)
         customField.alignment = .center
         customField.isBordered = true; customField.bezelStyle = .roundedBezel
         customRow.addSubview(customField)
 
-        // ▲ on top, label in middle, ▼ on bottom
-        unitUpBtn = NSButton(image: NSImage(systemSymbolName: "chevron.up", accessibilityDescription: "↑")!,
+        // ▲ at top, label in middle, ▼ at bottom — no overlap
+        let stackX = ox + 52
+        unitUpBtn = NSButton(image: NSImage(systemSymbolName: "chevron.up", accessibilityDescription: nil)!,
                               target: self, action: #selector(unitUp))
-        unitUpBtn.frame = NSRect(x: ox + 52, y: 17, width: 16, height: 9)
+        unitUpBtn.frame = NSRect(x: stackX, y: 26, width: 16, height: 8)
         unitUpBtn.isBordered = false; unitUpBtn.bezelStyle = .regularSquare
         customRow.addSubview(unitUpBtn)
 
         unitLabel = NSTextField(labelWithString: "m")
-        unitLabel.frame = NSRect(x: ox + 54, y: 6, width: 12, height: 12)
+        unitLabel.frame = NSRect(x: stackX + 2, y: 12, width: 12, height: 12)
         unitLabel.font = NSFont.systemFont(ofSize: 11, weight: .medium)
         unitLabel.alignment = .center; unitLabel.textColor = .labelColor
         customRow.addSubview(unitLabel)
 
-        unitDownBtn = NSButton(image: NSImage(systemSymbolName: "chevron.down", accessibilityDescription: "↓")!,
+        unitDownBtn = NSButton(image: NSImage(systemSymbolName: "chevron.down", accessibilityDescription: nil)!,
                                 target: self, action: #selector(unitDown))
-        unitDownBtn.frame = NSRect(x: ox + 52, y: 2, width: 16, height: 9)
+        unitDownBtn.frame = NSRect(x: stackX, y: 2, width: 16, height: 8)
         unitDownBtn.isBordered = false; unitDownBtn.bezelStyle = .regularSquare
         customRow.addSubview(unitDownBtn)
 
-        // ✓ — borderless icon, same style as reset button
-        let set = NSButton(image: NSImage(systemSymbolName: "checkmark", accessibilityDescription: "✓")!,
+        let iconY = (rowH - 28)/2
+        let set = NSButton(image: NSImage(systemSymbolName: "checkmark", accessibilityDescription: nil)!,
                             target: self, action: #selector(applyCustom))
-        set.frame = NSRect(x: ox + 76, y: 0, width: 28, height: 28)
+        set.frame = NSRect(x: ox + 76, y: iconY, width: 28, height: 28)
         set.isBordered = false; set.bezelStyle = .regularSquare
         set.keyEquivalent = "\r"
         customRow.addSubview(set)
 
-        // ✕ — borderless icon, same style as reset button
-        let cancel = NSButton(image: NSImage(systemSymbolName: "xmark", accessibilityDescription: "✕")!,
+        let cancel = NSButton(image: NSImage(systemSymbolName: "xmark", accessibilityDescription: nil)!,
                                target: self, action: #selector(hideCustom))
-        cancel.frame = NSRect(x: ox + 112, y: 0, width: 28, height: 28)
+        cancel.frame = NSRect(x: ox + 112, y: iconY, width: 28, height: 28)
         cancel.isBordered = false; cancel.bezelStyle = .regularSquare
         customRow.addSubview(cancel)
     }
@@ -206,7 +207,7 @@ final class ContentView: NSView {
             b.frame = NSRect(x: x, y: pickerY, width: bw, height: bh); x += bw + gap
         }
         customBtn.frame  = NSRect(x: x + 4, y: pickerY, width: 26, height: 26)
-        customRow.frame  = NSRect(x: 30, y: pickerY - 2, width: w - 60, height: 30)
+        customRow.frame  = NSRect(x: 30, y: pickerY - 4, width: w - 60, height: 38)
         startBtn.frame   = NSRect(x: (w - 44)/2, y: startY, width: 44, height: 44)
         resetBtn.frame   = NSRect(x: startBtn.frame.maxX + 12, y: startY, width: 32, height: 32)
     }
