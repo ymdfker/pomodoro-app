@@ -129,34 +129,49 @@ final class ContentView: NSView {
 
     private func buildCustomRow() {
         customRow.isHidden = true
-        // [field(42)] [m(14)] [▲▼stepper(16)] [设置(55)] [取消(55)] = 188pt, offset = 56
-        let ox: CGFloat = 56
+        // [field(40)] [m(14)] [▲▼(16)] [设置(52)] [取消(52)] = 180pt, offset = 60
+        let ox: CGFloat = 60
 
-        customField = NSTextField(frame: NSRect(x: ox, y: 0, width: 42, height: 24))
-        customField.stringValue = "0"; customField.font = NSFont.systemFont(ofSize: 14)
+        customField = NSTextField(frame: NSRect(x: ox, y: 1, width: 40, height: 22))
+        customField.stringValue = "0"; customField.font = NSFont.systemFont(ofSize: 13)
         customField.alignment = .center
+        customField.isBordered = true
+        customField.bezelStyle = .roundedBezel
         customRow.addSubview(customField)
 
         unitLabel = NSTextField(labelWithString: "m")
-        unitLabel.frame = NSRect(x: ox + 46, y: 2, width: 14, height: 18)
-        unitLabel.font = NSFont.systemFont(ofSize: 13, weight: .medium)
+        unitLabel.frame = NSRect(x: ox + 44, y: 2, width: 14, height: 18)
+        unitLabel.font = NSFont.systemFont(ofSize: 12, weight: .medium)
         unitLabel.alignment = .center; unitLabel.textColor = .labelColor
         customRow.addSubview(unitLabel)
 
-        unitStepper = NSStepper(frame: NSRect(x: ox + 62, y: 0, width: 16, height: 24))
+        unitStepper = NSStepper(frame: NSRect(x: ox + 60, y: 0, width: 16, height: 24))
         unitStepper.minValue = 0; unitStepper.maxValue = 2; unitStepper.integerValue = 1
         unitStepper.valueWraps = false
         unitStepper.target = self; unitStepper.action = #selector(unitStepped)
         customRow.addSubview(unitStepper)
 
+        // "设置" — filled accent style matching main start button
         let set = NSButton(title: "设置", target: self, action: #selector(applyCustom))
-        set.frame = NSRect(x: ox + 82, y: 0, width: 55, height: 24)
-        set.bezelStyle = .rounded; set.controlSize = .small; set.keyEquivalent = "\r"
+        set.frame = NSRect(x: ox + 80, y: 0, width: 48, height: 24)
+        set.bezelStyle = .regularSquare; set.isBordered = false; set.wantsLayer = true
+        set.layer?.cornerRadius = 12
+        set.layer?.backgroundColor = NSColor.controlAccentColor.cgColor
+        set.attributedTitle = NSAttributedString(string: "设置", attributes: [
+            .foregroundColor: NSColor.white, .font: NSFont.systemFont(ofSize: 12, weight: .medium)
+        ])
+        set.keyEquivalent = "\r"
         customRow.addSubview(set)
 
+        // "取消" — ghost style matching unselected preset buttons
         let cancel = NSButton(title: "取消", target: self, action: #selector(hideCustom))
-        cancel.frame = NSRect(x: ox + 140, y: 0, width: 55, height: 24)
-        cancel.bezelStyle = .rounded; cancel.controlSize = .small
+        cancel.frame = NSRect(x: ox + 132, y: 0, width: 48, height: 24)
+        cancel.bezelStyle = .regularSquare; cancel.isBordered = false; cancel.wantsLayer = true
+        cancel.layer?.cornerRadius = 12
+        cancel.layer?.backgroundColor = NSColor.quaternaryLabelColor.cgColor
+        cancel.attributedTitle = NSAttributedString(string: "取消", attributes: [
+            .foregroundColor: NSColor.labelColor, .font: NSFont.systemFont(ofSize: 12, weight: .regular)
+        ])
         customRow.addSubview(cancel)
     }
 
