@@ -18,8 +18,9 @@ final class MenuBarManager: ObservableObject {
     }
 
     private func setupStatusItem() {
-        let totalW: CGFloat = 68
+        let totalW: CGFloat = 140
         let barH: CGFloat = 18
+        let barRadius: CGFloat = 9
 
         statusItem = NSStatusBar.system.statusItem(withLength: totalW)
 
@@ -33,14 +34,14 @@ final class MenuBarManager: ObservableObject {
         // Track layer — fills full button width, no dead space
         trackLayer = CALayer()
         trackLayer.frame = NSRect(x: 0, y: (height - barH) / 2, width: totalW, height: barH)
-        trackLayer.cornerRadius = 4
+        trackLayer.cornerRadius = barRadius
         trackLayer.backgroundColor = NSColor.tertiaryLabelColor.withAlphaComponent(0.2).cgColor
         button.layer?.addSublayer(trackLayer)
 
         // Progress layer
         progressLayer = CALayer()
         progressLayer.frame = trackLayer.bounds
-        progressLayer.cornerRadius = 4
+        progressLayer.cornerRadius = barRadius
         progressLayer.backgroundColor = TimerManager.focusColor.cgColor
         progressLayer.anchorPoint = CGPoint(x: 0, y: 0.5)
         progressLayer.position = CGPoint(x: trackLayer.frame.minX, y: trackLayer.frame.midY)

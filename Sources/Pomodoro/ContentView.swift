@@ -88,10 +88,12 @@ final class ContentView: NSView {
 
         circleView = FullCircleView(frame: .zero)
 
-        startBtn = NSButton(title: "▶  开始", target: nil, action: nil)
+        startBtn = NSButton(image: NSImage(systemSymbolName: "play.fill", accessibilityDescription: "开始")!,
+                             target: nil, action: nil)
         startBtn.bezelStyle = .regularSquare; startBtn.isBordered = false; startBtn.wantsLayer = true
 
-        resetBtn = NSButton(title: "↺  重置", target: nil, action: nil)
+        resetBtn = NSButton(image: NSImage(systemSymbolName: "arrow.counterclockwise", accessibilityDescription: "重置")!,
+                             target: nil, action: nil)
         resetBtn.bezelStyle = .regularSquare; resetBtn.isBordered = false; resetBtn.wantsLayer = true
 
         customBtn = NSButton(image: NSImage(systemSymbolName: "gearshape", accessibilityDescription: "自定义")!,
@@ -205,8 +207,8 @@ final class ContentView: NSView {
         }
         customBtn.frame  = NSRect(x: x + 4, y: pickerY, width: 26, height: 26)
         customRow.frame  = NSRect(x: 30, y: pickerY - 2, width: w - 60, height: 30)
-        startBtn.frame   = NSRect(x: (w - 250)/2, y: startY, width: 120, height: 38)
-        resetBtn.frame   = NSRect(x: startBtn.frame.maxX + 20, y: startY + 6, width: 100, height: 26)
+        startBtn.frame   = NSRect(x: (w - 90)/2, y: startY + 2, width: 42, height: 42)
+        resetBtn.frame   = NSRect(x: startBtn.frame.maxX + 16, y: startY + 10, width: 32, height: 32)
     }
 
     // MARK: Actions
@@ -282,12 +284,15 @@ final class ContentView: NSView {
         let c = TimerManager.focusColor
         circleView.color = c; circleView.update(progress: tm.progress, timeText: tm.displayTime)
 
-        let title = tm.isRunning ? "⏸  暂停" : "▶  开始"
+        let iconName = tm.isRunning ? "pause.fill" : "play.fill"
+        startBtn.image = NSImage(systemSymbolName: iconName, accessibilityDescription: nil)?
+            .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 18, weight: .semibold))
+        startBtn.contentTintColor = .white
         startBtn.layer?.cornerRadius = startBtn.frame.height / 2
         startBtn.layer?.backgroundColor = c.cgColor
-        startBtn.attributedTitle = NSAttributedString(string: title, attributes: [
-            .foregroundColor: NSColor.white, .font: NSFont.systemFont(ofSize: 14, weight: .semibold)
-        ])
+
+        resetBtn.image = NSImage(systemSymbolName: "arrow.counterclockwise", accessibilityDescription: nil)?
+            .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 14, weight: .medium))
         resetBtn.isEnabled = !(tm.remainingSeconds == tm.totalSeconds && !tm.isRunning)
 
         for b in presetButtons {
