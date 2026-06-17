@@ -136,6 +136,8 @@ final class ContentView: NSView {
         customField.stringValue = "0"
         customField.font = NSFont.systemFont(ofSize: 14)
         customField.alignment = .center
+        customField.target = self
+        customField.action = #selector(applyCustom)
         customRow.addSubview(customField)
 
         let minLbl = NSTextField(labelWithString: "min")
@@ -162,10 +164,10 @@ final class ContentView: NSView {
     private func layoutSubviews() {
         let w = bounds.width
         // preset row and custom row share same y — only one visible at a time
-        let arcY:    CGFloat = 170
-        let arcH:    CGFloat = 110
-        let linearY: CGFloat = 145
-        let pickerY: CGFloat = 105   // presets OR custom row
+        let arcY:    CGFloat = 175
+        let arcH:    CGFloat = 105
+        let linearY: CGFloat = 148
+        let pickerY: CGFloat =  98   // = startTop(53) + 45
         let startY:  CGFloat =  15
 
         arcView.frame   = NSRect(x: (w - 220)/2, y: arcY,    width: 220, height: arcH)
@@ -179,7 +181,7 @@ final class ContentView: NSView {
         }
         customBtn.frame = NSRect(x: x + 4, y: pickerY, width: 26, height: 26)
 
-        customRow.frame = NSRect(x: 30, y: pickerY + 1, width: w - 60, height: 26)
+        customRow.frame = NSRect(x: 30, y: pickerY, width: w - 60, height: 26)
         startBtn.frame  = NSRect(x: (w - 250)/2, y: startY, width: 120, height: 38)
         resetBtn.frame  = NSRect(x: startBtn.frame.maxX + 20, y: startY + 6, width: 100, height: 26)
     }
@@ -191,6 +193,16 @@ final class ContentView: NSView {
         tm.setDuration(minutes: sender.tag); hideCustom()
     }
     @objc private func toggleTimer() { tm.isRunning ? tm.pause() : tm.start() }
+
+    // Space bar toggles timer
+    override var acceptsFirstResponder: Bool { true }
+    override func keyDown(with event: NSEvent) {
+        if event.keyCode == 49 { // Space
+            toggleTimer()
+        } else {
+            super.keyDown(with: event)
+        }
+    }
     @objc private func doReset() { tm.reset() }
 
     @objc private func toggleCustom() {
