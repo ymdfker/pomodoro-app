@@ -91,6 +91,7 @@ final class ContentView: NSView {
         startBtn = NSButton(image: NSImage(systemSymbolName: "play.fill", accessibilityDescription: "开始")!,
                              target: nil, action: nil)
         startBtn.bezelStyle = .regularSquare; startBtn.isBordered = false; startBtn.wantsLayer = true
+        startBtn.contentTintColor = .white
 
         resetBtn = NSButton(image: NSImage(systemSymbolName: "arrow.counterclockwise", accessibilityDescription: "重置")!,
                              target: nil, action: nil)
@@ -124,7 +125,15 @@ final class ContentView: NSView {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.refresh() }
             .store(in: &bag)
-        refresh()
+
+        // Set initial button shape (must be after frame is set)
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            let c = TimerManager.focusColor
+            self.startBtn.layer?.cornerRadius = self.startBtn.frame.height / 2
+            self.startBtn.layer?.backgroundColor = c.cgColor
+            self.refresh()
+        }
     }
     required init?(coder: NSCoder) { fatalError() }
 
@@ -217,18 +226,7 @@ final class ContentView: NSView {
         guard !tm.isRunning else { return }
         tm.setDuration(minutes: sender.tag); hideCustom()
     }
-    @objc private func toggleTimer() {
-        NSAnimationContext.runAnimationGroup { ctx in
-            ctx.duration = 0.12
-            startBtn.animator().layer?.transform = CATransform3DMakeScale(0.85, 0.85, 1)
-        } completionHandler: {
-            NSAnimationContext.runAnimationGroup { ctx in
-                ctx.duration = 0.18
-                self.startBtn.animator().layer?.transform = CATransform3DIdentity
-            }
-        }
-        tm.isRunning ? tm.pause() : tm.start()
-    }
+    @objc private func toggleTimer() { tm.isRunning ? tm.pause() : tm.start() }
     @objc private func doReset() { tm.reset() }
 
     @objc private func toggleCustom() {
