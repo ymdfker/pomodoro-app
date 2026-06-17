@@ -77,6 +77,7 @@ final class ContentView: NSView {
 
     private let customRow = NSView()
     private var customField: NSTextField!
+    private var customUnitBtn: NSPopUpButton!
     private var showingCustom = false
     private var spaceMonitor: Any?
 
@@ -127,26 +128,28 @@ final class ContentView: NSView {
 
     private func buildCustomRow() {
         customRow.isHidden = true
-        let offsetX: CGFloat = 55
+        // [field(50)] [unit(48)] [设置(55)] [取消(55)] = 208pt, offset = (300-208)/2 = 46
+        let offsetX: CGFloat = 46
 
-        customField = NSTextField(frame: NSRect(x: offsetX, y: 0, width: 40, height: 24))
-        customField.stringValue = "0"; customField.font = NSFont.systemFont(ofSize: 14)
+        customField = NSTextField(frame: NSRect(x: offsetX, y: 0, width: 50, height: 24))
+        customField.stringValue = "25"; customField.font = NSFont.systemFont(ofSize: 14)
         customField.alignment = .center
         customField.target = self; customField.action = #selector(applyCustom)
         customRow.addSubview(customField)
 
-        let minLbl = NSTextField(labelWithString: "min")
-        minLbl.frame = NSRect(x: offsetX + 44, y: 2, width: 24, height: 16)
-        minLbl.font = NSFont.systemFont(ofSize: 11); minLbl.textColor = .secondaryLabelColor
-        customRow.addSubview(minLbl)
+        customUnitBtn = NSPopUpButton(frame: NSRect(x: offsetX + 54, y: -1, width: 48, height: 24))
+        customUnitBtn.addItems(withTitles: ["s", "m", "h"])
+        customUnitBtn.selectItem(withTitle: "m")
+        customUnitBtn.font = NSFont.systemFont(ofSize: 12)
+        customRow.addSubview(customUnitBtn)
 
         let set = NSButton(title: "设置", target: self, action: #selector(applyCustom))
-        set.frame = NSRect(x: offsetX + 72, y: 0, width: 55, height: 24)
+        set.frame = NSRect(x: offsetX + 106, y: 0, width: 55, height: 24)
         set.bezelStyle = .rounded; set.controlSize = .small
         customRow.addSubview(set)
 
         let cancel = NSButton(title: "取消", target: self, action: #selector(hideCustom))
-        cancel.frame = NSRect(x: offsetX + 131, y: 0, width: 55, height: 24)
+        cancel.frame = NSRect(x: offsetX + 163, y: 0, width: 55, height: 24)
         cancel.bezelStyle = .rounded; cancel.controlSize = .small
         customRow.addSubview(cancel)
     }
@@ -191,7 +194,8 @@ final class ContentView: NSView {
         for b in presetButtons { b.isHidden = showingCustom }
         customBtn.isHidden = showingCustom
         if showingCustom {
-            customField.stringValue = "0"
+            customField.stringValue = "25"
+            customUnitBtn.selectItem(withTitle: "m")
             DispatchQueue.main.async {
                 self.window?.makeFirstResponder(self.customField)
                 self.customField.selectText(nil)
@@ -203,8 +207,15 @@ final class ContentView: NSView {
         for b in presetButtons { b.isHidden = false }; customBtn.isHidden = false
     }
     @objc private func applyCustom() {
-        let v = Int(customField.stringValue) ?? 25
-        tm.setDuration(minutes: max(1, min(240, v))); hideCustom()
+        let raw = Double(customField.stringValue.replacingOccurrences(of: ",", with: ".")) ?? 25
+        let unit = customUnitBtn.titleOfSelectedItem ?? "m"
+        let totalMinutes: Int
+        switch unit {
+        case "s": totalMinutes = max(1, Int(ceil(raw / 60)))
+        case "h": totalMinutes = max(1, Int(raw * 60))
+        default:  totalMinutes = max(1, Int(raw))
+        }
+        tm.setDuration(minutes: min(600, totalMinutes)); hideCustom()
     }
 
     // MARK: Space key
