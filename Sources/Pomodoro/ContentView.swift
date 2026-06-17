@@ -9,6 +9,7 @@ final class FullCircleView: NSView {
 
     private let ringWidth: CGFloat = 10
     private var timeField: NSTextField!
+    private let digitHeight: CGFloat = 56  // matches 48pt mono font
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -19,10 +20,15 @@ final class FullCircleView: NSView {
         timeField.textColor = .labelColor
         timeField.backgroundColor = .clear
         timeField.isBezeled = false
+        timeField.cell?.usesSingleLineMode = true
         addSubview(timeField)
     }
     required init?(coder: NSCoder) { fatalError() }
-    override func layout() { super.layout(); timeField.frame = bounds }
+    override func layout() {
+        super.layout()
+        timeField.frame = NSRect(x: 0, y: (bounds.height - digitHeight)/2,
+                                  width: bounds.width, height: digitHeight)
+    }
 
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)

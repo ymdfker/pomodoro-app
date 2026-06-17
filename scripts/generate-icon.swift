@@ -39,55 +39,55 @@ func drawIcon(size: CGFloat) -> NSImage {
     ctx.fillPath()
 
     // --- Clock face (white circle on tomato body) ---
-    let clockR = size * 0.22
-    let clockCenter = CGPoint(x: r.midX, y: r.midY + 15*s)
+    let clockR = size * 0.30
+    let clockCenter = CGPoint(x: r.midX, y: r.midY + 8*s)
     ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 0.92))
     ctx.addEllipse(in: CGRect(x: clockCenter.x - clockR, y: clockCenter.y - clockR,
                                width: clockR*2, height: clockR*2))
     ctx.fillPath()
 
     // Clock border
-    ctx.setStrokeColor(CGColor(red: 0.3, green: 0.3, blue: 0.3, alpha: 0.25))
-    ctx.setLineWidth(3*s)
+    ctx.setStrokeColor(CGColor(red: 0.3, green: 0.3, blue: 0.3, alpha: 0.30))
+    ctx.setLineWidth(4*s)
     ctx.addEllipse(in: CGRect(x: clockCenter.x - clockR, y: clockCenter.y - clockR,
                                width: clockR*2, height: clockR*2))
     ctx.strokePath()
 
     // Tick marks
-    let innerR = clockR * 0.82
+    let innerR = clockR * 0.80
     let outerR = clockR * 0.95
-    ctx.setStrokeColor(CGColor(red: 0.25, green: 0.25, blue: 0.25, alpha: 0.7))
-    ctx.setLineWidth(3*s); ctx.setLineCap(.round)
+    ctx.setStrokeColor(CGColor(red: 0.25, green: 0.25, blue: 0.25, alpha: 0.8))
+    ctx.setLineWidth(4.5*s); ctx.setLineCap(.round)
     for i in 0..<12 {
         let a = CGFloat(i) * .pi / 6 - .pi / 2
         let isHour = i % 3 == 0
-        let ir = isHour ? innerR * 0.88 : innerR * 0.94
+        let ir = isHour ? innerR * 0.86 : innerR * 0.93
         let p1 = CGPoint(x: clockCenter.x + cos(a)*ir, y: clockCenter.y + sin(a)*ir)
         let p2 = CGPoint(x: clockCenter.x + cos(a)*outerR, y: clockCenter.y + sin(a)*outerR)
         ctx.move(to: p1); ctx.addLine(to: p2); ctx.strokePath()
     }
 
     // Hour hand (pointing to ~10)
-    let hAngle: CGFloat = -.pi / 3  // 10 o'clock
-    ctx.setStrokeColor(CGColor(red: 0.2, green: 0.2, blue: 0.2, alpha: 0.85))
-    ctx.setLineWidth(5*s); ctx.setLineCap(.round)
+    let hAngle: CGFloat = -.pi / 3
+    ctx.setStrokeColor(CGColor(red: 0.18, green: 0.18, blue: 0.18, alpha: 0.9))
+    ctx.setLineWidth(7*s); ctx.setLineCap(.round)
     ctx.move(to: clockCenter)
-    ctx.addLine(to: CGPoint(x: clockCenter.x + cos(hAngle)*innerR*0.55,
-                             y: clockCenter.y + sin(hAngle)*innerR*0.55))
+    ctx.addLine(to: CGPoint(x: clockCenter.x + cos(hAngle)*innerR*0.52,
+                             y: clockCenter.y + sin(hAngle)*innerR*0.52))
     ctx.strokePath()
 
     // Minute hand (pointing to ~2)
-    let mAngle: CGFloat = .pi / 6   // 2 o'clock
-    ctx.setLineWidth(3.5*s)
+    let mAngle: CGFloat = .pi / 6
+    ctx.setLineWidth(5*s)
     ctx.move(to: clockCenter)
-    ctx.addLine(to: CGPoint(x: clockCenter.x + cos(mAngle)*innerR*0.75,
-                             y: clockCenter.y + sin(mAngle)*innerR*0.75))
+    ctx.addLine(to: CGPoint(x: clockCenter.x + cos(mAngle)*innerR*0.72,
+                             y: clockCenter.y + sin(mAngle)*innerR*0.72))
     ctx.strokePath()
 
     // Center dot
     ctx.setFillColor(CGColor(red: 0.8, green: 0.2, blue: 0.15, alpha: 1))
-    ctx.addEllipse(in: CGRect(x: clockCenter.x - 5*s, y: clockCenter.y - 5*s,
-                               width: 10*s, height: 10*s))
+    ctx.addEllipse(in: CGRect(x: clockCenter.x - 6*s, y: clockCenter.y - 6*s,
+                               width: 12*s, height: 12*s))
     ctx.fillPath()
 
     // --- Green leaf on top ---
